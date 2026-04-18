@@ -45,14 +45,18 @@ async function createPass(customerId) {
     );
   }
 
+  const certOptions = {
+    wwdr: fs.readFileSync(wwdrPath),
+    signerCert: fs.readFileSync(signerCertPath),
+    signerKey: fs.readFileSync(signerKeyPath),
+  };
+  if (process.env.SIGNER_KEY_PASSPHRASE) {
+    certOptions.signerKeyPassphrase = process.env.SIGNER_KEY_PASSPHRASE;
+  }
+
   const pass = new PKPass(
     {},
-    {
-      wwdr: fs.readFileSync(wwdrPath),
-      signerCert: fs.readFileSync(signerCertPath),
-      signerKey: fs.readFileSync(signerKeyPath),
-      signerKeyPassphrase: process.env.SIGNER_KEY_PASSPHRASE || "",
-    },
+    certOptions,
     {
       formatVersion: 1,
       serialNumber,

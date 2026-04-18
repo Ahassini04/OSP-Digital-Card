@@ -3,4 +3,7 @@ data/
 certs/
 .env
 *.pkpass
+*.p12
+*.cer
+*.certSigningRequest
 .DS_Store
