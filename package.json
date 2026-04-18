@@ -1,0 +1,16 @@
+{
+  "name": "osp-digital-stamp",
+  "version": "1.0.0",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "description": "OSP Coffee Cart digital loyalty stamp card for Apple Wallet",
+  "dependencies": {
+    "better-sqlite3": "^12.9.0",
+    "express": "^5.2.1",
+    "passkit-generator": "^3.5.7",
+    "qrcode": "^1.5.4"
+  }
+}

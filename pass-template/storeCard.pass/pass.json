@@ -1,0 +1,66 @@
+{
+  "formatVersion": 1,
+  "passTypeIdentifier": "pass.com.osp.digitalstamp",
+  "serialNumber": "{{serialNumber}}",
+  "teamIdentifier": "{{teamIdentifier}}",
+  "organizationName": "OSP Coffee Cart",
+  "description": "OSP Coffee Cart Loyalty Card",
+  "logoText": "OSP Coffee",
+  "foregroundColor": "rgb(255, 255, 255)",
+  "backgroundColor": "rgb(101, 67, 33)",
+  "labelColor": "rgb(255, 222, 173)",
+  "storeCard": {
+    "headerFields": [
+      {
+        "key": "stamps",
+        "label": "STAMPS",
+        "value": "{{currentStamps}} / {{maxStamps}}"
+      }
+    ],
+    "primaryFields": [
+      {
+        "key": "reward",
+        "label": "REWARD",
+        "value": "Free Coffee"
+      }
+    ],
+    "secondaryFields": [
+      {
+        "key": "name",
+        "label": "CUSTOMER",
+        "value": "{{customerName}}"
+      }
+    ],
+    "auxiliaryFields": [
+      {
+        "key": "progress",
+        "label": "PROGRESS",
+        "value": "{{progressBar}}"
+      }
+    ],
+    "backFields": [
+      {
+        "key": "info",
+        "label": "How it works",
+        "value": "Collect {{maxStamps}} stamps to earn a free coffee! Show your QR code to the barista each time you make a purchase."
+      },
+      {
+        "key": "terms",
+        "label": "Terms & Conditions",
+        "value": "One stamp per purchase. Reward must be redeemed within 30 days of earning. Cannot be combined with other offers."
+      }
+    ]
+  },
+  "barcode": {
+    "message": "{{barcodeMessage}}",
+    "format": "PKBarcodeFormatQR",
+    "messageEncoding": "iso-8859-1"
+  },
+  "barcodes": [
+    {
+      "message": "{{barcodeMessage}}",
+      "format": "PKBarcodeFormatQR",
+      "messageEncoding": "iso-8859-1"
+    }
+  ]
+}
