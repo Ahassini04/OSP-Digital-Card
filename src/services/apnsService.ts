@@ -57,17 +57,28 @@ export async function pushUpdateToCustomer(customerId: string): Promise<void> {
 }
 
 async function sendPushToTokens(uniqueTokens: string[]): Promise<void> {
-  const certPath = path.join(CERTS_DIR, "signerCert.pem");
-  const keyPath = path.join(CERTS_DIR, "signerKey.pem");
+  function loadCert(envVar: string, filePath: string): Buffer {
+    if (process.env[envVar]) {
+      return Buffer.from(process.env[envVar]!, "base64");
+    }
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath);
+    }
+    throw new Error(`Missing certificate: set ${envVar} env var or provide ${filePath}`);
+  }
 
-  if (!fs.existsSync(certPath) || !fs.existsSync(keyPath)) {
+  let cert: Buffer, key: Buffer;
+  try {
+    cert = loadCert("SIGNER_CERT", path.join(CERTS_DIR, "signerCert.pem"));
+    key = loadCert("SIGNER_KEY", path.join(CERTS_DIR, "signerKey.pem"));
+  } catch (err) {
     console.error("Missing certificates for APNs push");
     return;
   }
 
   const clientOptions: http2.SecureClientSessionOptions = {
-    cert: fs.readFileSync(certPath),
-    key: fs.readFileSync(keyPath),
+    cert,
+    key,
   };
 
   if (process.env.SIGNER_KEY_PASSPHRASE) {
