@@ -1,0 +1,52 @@
+-- OSP Digital Stamp — Supabase PostgreSQL Schema
+-- Run this in the Supabase SQL Editor to set up your database
+
+CREATE TABLE customers (
+  id UUID PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT UNIQUE,
+  email TEXT UNIQUE,
+  points_balance INTEGER DEFAULT 0,
+  total_points_earned INTEGER DEFAULT 0,
+  total_points_redeemed INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now(),
+  last_scan TIMESTAMPTZ,
+  voided BOOLEAN DEFAULT false
+);
+
+CREATE TABLE admins (
+  id SERIAL PRIMARY KEY,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL
+);
+
+CREATE TABLE point_events (
+  id SERIAL PRIMARY KEY,
+  customer_id UUID NOT NULL REFERENCES customers(id),
+  event_type TEXT NOT NULL CHECK (event_type IN ('earn', 'redeem')),
+  points INTEGER NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE passes (
+  serial_number UUID PRIMARY KEY,
+  customer_id UUID NOT NULL REFERENCES customers(id),
+  auth_token UUID NOT NULL,
+  last_updated TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE registrations (
+  id SERIAL PRIMARY KEY,
+  device_library_id TEXT NOT NULL,
+  serial_number UUID NOT NULL REFERENCES passes(serial_number),
+  push_token TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE(device_library_id, serial_number)
+);
+
+-- Indexes for common queries
+CREATE INDEX idx_passes_customer_id ON passes(customer_id);
+CREATE INDEX idx_registrations_device ON registrations(device_library_id);
+CREATE INDEX idx_registrations_serial ON registrations(serial_number);
+CREATE INDEX idx_point_events_customer ON point_events(customer_id);
