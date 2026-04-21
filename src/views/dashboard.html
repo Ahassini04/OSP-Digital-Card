@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>OSP Coffee Cart — Dashboard</title>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <div class="toast-container" id="toast-container"></div>
+
+  <header>
+    <div class="header-left">
+      <div class="header-logo">OSP</div>
+      <div class="header-title">OSP Coffee Cart <span>Loyalty System</span></div>
+    </div>
+    <button class="btn-logout" onclick="logout()">Sign Out</button>
+  </header>
+
+  <div class="container">
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-members">0</div>
+        <div class="stat-label">Total Members</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-points-earned">0</div>
+        <div class="stat-label">Total Points Earned</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-points-active">0</div>
+        <div class="stat-label">Active Points</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-points-redeemed">0</div>
+        <div class="stat-label">Points Redeemed</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <div class="tab active" data-panel="members">Members</div>
+      <div class="tab" data-panel="scanner">QR Scanner</div>
+      <div class="tab" data-panel="invite">Invite</div>
+    </div>
+
+    <!-- Members Panel -->
+    <div class="panel active" id="panel-members">
+      <div class="card">
+        <div class="card-header">
+          <span id="members-title">Active Members</span>
+          <div class="status-toggle">
+            <button class="active" onclick="setFilter('active')">Active</button>
+            <button onclick="setFilter('deactivated')">Deactivated</button>
+          </div>
+        </div>
+        <div class="search-bar">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="search-input" placeholder="Search by name or email..." oninput="filterMembers()">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Balance</th>
+                <th>Total Earned</th>
+                <th>Redeemed</th>
+                <th>Joined</th>
+                <th>Last Scan</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="members-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scanner Panel -->
+    <div class="panel" id="panel-scanner">
+      <div class="card">
+        <div class="card-header"><span>Scan Member QR Code</span></div>
+        <div class="scanner-area">
+          <div id="scanner-container">
+            <div class="scanner-overlay"><div class="scanner-frame"></div></div>
+          </div>
+          <button id="btn-scan" onclick="startScanner()">Start Scanner</button>
+          <div id="scan-member-info" style="display:none"></div>
+          <div class="scan-result" id="scan-result"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invite Panel -->
+    <div class="panel" id="panel-invite">
+      <div class="card">
+        <div class="card-header"><span>Invite Members</span></div>
+        <div class="invite-area">
+          <p class="invite-description">
+            Show this QR code to customers so they can sign up and download their loyalty card.
+          </p>
+          <div class="invite-qr" id="invite-qr"></div>
+          <p class="invite-url" id="invite-url"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

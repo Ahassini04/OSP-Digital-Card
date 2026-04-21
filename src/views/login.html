@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>OSP Coffee Cart — Login</title>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/login.css">
+</head>
+<body>
+  <div class="login-card glass-card">
+    <div class="logo-circle"><span>OSP</span></div>
+    <h1>OSP Coffee Cart</h1>
+    <p class="subtitle">Loyalty System</p>
+
+    <form id="loginForm">
+      <div class="input-group">
+        <input class="form-input" type="text" id="username" placeholder="Username" autocomplete="username" required>
+      </div>
+      <div class="input-group">
+        <input class="form-input" type="password" id="password" placeholder="Password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn-accent">Sign In</button>
+    </form>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/js/login.js"></script>
+</body>
+</html>

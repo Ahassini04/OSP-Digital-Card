@@ -1,0 +1,129 @@
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gradient-bg) fixed;
+  padding: 20px;
+}
+
+.join-card {
+  padding: 48px 40px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+}
+
+.join-card h1 {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.join-card .subtitle {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.join-card .description {
+  color: rgba(255, 255, 255, 0.35);
+  font-size: 13px;
+  margin-bottom: 32px;
+  line-height: 1.5;
+}
+
+.form-group {
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.45);
+  margin-bottom: 6px;
+}
+
+.join-card .btn-accent {
+  margin-top: 8px;
+}
+
+/* ── Form / Success States ── */
+.form-state {
+  display: block;
+}
+
+.form-state.hide {
+  display: none;
+}
+
+.success-state {
+  display: none;
+}
+
+.success-state.show {
+  display: block;
+}
+
+.success-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.success-icon svg {
+  width: 32px;
+  height: 32px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.success-state h2 {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 20px;
+  margin-bottom: 8px;
+}
+
+.success-state p {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.success-state .hint {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+/* ── Mobile ── */
+@media (max-width: 480px) {
+  .join-card {
+    padding: 36px 24px;
+    border-radius: 20px;
+  }
+
+  .logo-circle {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 20px;
+  }
+
+  .logo-circle span {
+    font-size: 22px;
+  }
+
+  .join-card h1 {
+    font-size: 20px;
+  }
+
+  .join-card .description {
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+}
