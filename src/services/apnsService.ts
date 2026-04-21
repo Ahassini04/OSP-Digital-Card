@@ -1,22 +1,11 @@
 import http2 from "http2";
-import fs from "fs";
 import path from "path";
 import { getSupabase } from "../models/database";
+import { loadCert } from "../utils/certs";
 
 const CERTS_DIR = path.join(process.cwd(), "certs");
 const PASS_TYPE_ID = process.env.PASS_TYPE_ID || "pass.com.osp.digitalstamp";
-
-const APNS_HOST = process.env.APNS_HOST || "api.push.apple.com"; // use api.sandbox.push.apple.com for dev
-
-/**
- * Send push notifications directly to a list of device tokens.
- * Used when deactivating passes (e.g. after admin deletes a member).
- */
-export async function pushUpdateToDevices(pushTokens: string[]): Promise<void> {
-  if (pushTokens.length === 0) return;
-  const uniqueTokens = [...new Set(pushTokens)];
-  return sendPushToTokens(uniqueTokens);
-}
+const APNS_HOST = process.env.APNS_HOST || "api.push.apple.com";
 
 export async function pushUpdateToCustomer(customerId: string): Promise<void> {
   const supabase = getSupabase();
@@ -57,16 +46,6 @@ export async function pushUpdateToCustomer(customerId: string): Promise<void> {
 }
 
 async function sendPushToTokens(uniqueTokens: string[]): Promise<void> {
-  function loadCert(envVar: string, filePath: string): Buffer {
-    if (process.env[envVar]) {
-      return Buffer.from(process.env[envVar]!, "base64");
-    }
-    if (fs.existsSync(filePath)) {
-      return fs.readFileSync(filePath);
-    }
-    throw new Error(`Missing certificate: set ${envVar} env var or provide ${filePath}`);
-  }
-
   let cert: Buffer, key: Buffer;
   try {
     cert = loadCert("SIGNER_CERT", path.join(CERTS_DIR, "signerCert.pem"));

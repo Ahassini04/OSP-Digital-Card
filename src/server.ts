@@ -3,6 +3,7 @@ import express, { Request, Response, NextFunction } from "express";
 import session from "express-session";
 import path from "path";
 import crypto from "crypto";
+import { getSupabase } from "./models/database";
 import customersRouter from "./routes/customers";
 import stampsRouter from "./routes/stamps";
 import adminRouter from "./routes/admin";
@@ -34,7 +35,6 @@ app.use(joinRouter);
 
 app.get("/api/health", async (_req: Request, res: Response) => {
   try {
-    const { getSupabase } = await import("./models/database");
     const supabase = getSupabase();
     const { error } = await supabase
       .from("customers")

@@ -1,7 +1,6 @@
 import { Router, Request, Response } from "express";
 import { getSupabase } from "../models/database";
 import { createPass } from "../services/passService";
-import type { Pass, Registration } from "../types";
 
 const router = Router();
 

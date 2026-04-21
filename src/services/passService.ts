@@ -3,6 +3,7 @@ import path from "path";
 import fs from "fs";
 import crypto from "crypto";
 import { getSupabase } from "../models/database";
+import { loadCert } from "../utils/certs";
 import type { AddPointsResult, RedeemPointsResult, PassResult } from "../types";
 
 const PASS_TYPE_ID = process.env.PASS_TYPE_ID || "pass.com.osp.digitalstamp";
@@ -34,17 +35,6 @@ export async function createPass(customerId: string): Promise<PassResult> {
 
   const serialNumber = existingPass?.serial_number || crypto.randomUUID();
   const authToken = existingPass?.auth_token || crypto.randomUUID();
-
-  // Load certs from env vars (base64-encoded) or fall back to local files
-  function loadCert(envVar: string, filePath: string): Buffer {
-    if (process.env[envVar]) {
-      return Buffer.from(process.env[envVar]!, "base64");
-    }
-    if (fs.existsSync(filePath)) {
-      return fs.readFileSync(filePath);
-    }
-    throw new Error(`Missing certificate: set ${envVar} env var or provide ${filePath}`);
-  }
 
   const certOptions: Record<string, Buffer | string> = {
     wwdr: loadCert("WWDR_CERT", path.join(CERTS_DIR, "wwdr.pem")),
@@ -79,16 +69,7 @@ export async function createPass(customerId: string): Promise<PassResult> {
     passFields
   );
 
-  const staticImages = [
-    "icon.png",
-    "icon@2x.png",
-    "logo.png",
-    "logo@2x.png",
-    "strip.png",
-    "strip@2x.png",
-    "thumbnail.png",
-    "thumbnail@2x.png",
-  ];
+  const staticImages = ["icon.png", "icon@2x.png", "logo.png", "logo@2x.png", "thumbnail.png", "thumbnail@2x.png"];
   for (const img of staticImages) {
     const imgPath = path.join(TEMPLATE_DIR, img);
     if (fs.existsSync(imgPath)) {
@@ -120,9 +101,15 @@ export async function createPass(customerId: string): Promise<PassResult> {
       changeMessage: "You now have %@ points.",
     });
 
+    pass.primaryFields.push({
+      key: "name",
+      label: "MEMBER",
+      value: customer.name,
+    });
+
     pass.secondaryFields.push({
       key: "earned",
-      label: "TOTAL EARNED",
+      label: "EARNED",
       value: `${customer.total_points_earned}`,
     });
 
@@ -135,12 +122,18 @@ export async function createPass(customerId: string): Promise<PassResult> {
     pass.backFields.push({
       key: "info",
       label: "How it works",
-      value: "Earn points with every purchase! Show your QR code to the barista and they\u2019ll add points to your card.\n\nSave up your points and redeem them for free drinks and treats.",
+      value: "Earn points with every purchase at the OSP Coffee Cart! Show your QR code to the barista and they'll add points to your card.\n\nSave up your points and redeem them for free drinks and treats.",
+    });
+
+    pass.backFields.push({
+      key: "member-id",
+      label: "Member ID",
+      value: customerId,
     });
   }
 
   pass.setBarcodes({
-    message: `osp-stamp://${customerId}`,
+    message: `osp-loyalty://${customerId}`,
     format: "PKBarcodeFormatQR",
     messageEncoding: "iso-8859-1",
   });

@@ -4,7 +4,6 @@ import path from "path";
 import { getSupabase } from "../models/database";
 import { createPass, addPoints, redeemPoints } from "../services/passService";
 import { pushUpdateToCustomer } from "../services/apnsService";
-import type { Admin } from "../types";
 
 const router = Router();
 
@@ -141,7 +140,7 @@ router.post(
   async (req: Request, res: Response) => {
     const { qrData } = req.body;
 
-    const match = qrData.match(/osp-stamp:\/\/(.+)/);
+    const match = qrData.match(/osp-(?:stamp|loyalty):\/\/(.+)/);
     if (!match) {
       return res.status(400).json({ error: "Invalid QR code" });
     }
