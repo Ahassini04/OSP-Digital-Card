@@ -1,0 +1,61 @@
+import "dotenv/config";
+import express, { Request, Response, NextFunction } from "express";
+import session from "express-session";
+import path from "path";
+import crypto from "crypto";
+import customersRouter from "./routes/customers";
+import stampsRouter from "./routes/stamps";
+import adminRouter from "./routes/admin";
+import walletRouter from "./routes/wallet";
+import joinRouter from "./routes/join";
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+
+app.use(
+  session({
+    secret:
+      process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex"),
+    resave: false,
+    saveUninitialized: false,
+    cookie: { maxAge: 24 * 60 * 60 * 1000 },
+  })
+);
+
+app.use(express.static(path.join(process.cwd(), "public")));
+
+app.use("/api/customers", customersRouter);
+app.use("/api/customers", stampsRouter);
+app.use("/admin", adminRouter);
+app.use(walletRouter);
+app.use(joinRouter);
+
+app.get("/api/health", async (_req: Request, res: Response) => {
+  try {
+    const { getSupabase } = await import("./models/database");
+    const supabase = getSupabase();
+    const { error } = await supabase
+      .from("customers")
+      .select("*", { count: "exact", head: true });
+
+    if (error) throw error;
+
+    res.json({ status: "ok", service: "OSP Digital Stamp", db: "connected" });
+  } catch (err: any) {
+    res.status(500).json({ status: "degraded", db: "unreachable", error: err.message });
+  }
+});
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err.stack);
+  res.status(500).json({ error: "Internal server error" });
+});
+
+app.listen(PORT, () => {
+  console.log(`OSP Digital Stamp server running on http://localhost:${PORT}`);
+  console.log(`Admin dashboard: http://localhost:${PORT}/admin`);
+});
+
+export default app;
