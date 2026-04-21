@@ -35,24 +35,21 @@ export async function createPass(customerId: string): Promise<PassResult> {
   const serialNumber = existingPass?.serial_number || crypto.randomUUID();
   const authToken = existingPass?.auth_token || crypto.randomUUID();
 
-  const signerCertPath = path.join(CERTS_DIR, "signerCert.pem");
-  const signerKeyPath = path.join(CERTS_DIR, "signerKey.pem");
-  const wwdrPath = path.join(CERTS_DIR, "wwdr.pem");
-
-  if (
-    !fs.existsSync(signerCertPath) ||
-    !fs.existsSync(signerKeyPath) ||
-    !fs.existsSync(wwdrPath)
-  ) {
-    throw new Error(
-      "Missing Apple certificates. See README for setup instructions."
-    );
+  // Load certs from env vars (base64-encoded) or fall back to local files
+  function loadCert(envVar: string, filePath: string): Buffer {
+    if (process.env[envVar]) {
+      return Buffer.from(process.env[envVar]!, "base64");
+    }
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath);
+    }
+    throw new Error(`Missing certificate: set ${envVar} env var or provide ${filePath}`);
   }
 
   const certOptions: Record<string, Buffer | string> = {
-    wwdr: fs.readFileSync(wwdrPath),
-    signerCert: fs.readFileSync(signerCertPath),
-    signerKey: fs.readFileSync(signerKeyPath),
+    wwdr: loadCert("WWDR_CERT", path.join(CERTS_DIR, "wwdr.pem")),
+    signerCert: loadCert("SIGNER_CERT", path.join(CERTS_DIR, "signerCert.pem")),
+    signerKey: loadCert("SIGNER_KEY", path.join(CERTS_DIR, "signerKey.pem")),
   };
   if (process.env.SIGNER_KEY_PASSPHRASE) {
     certOptions.signerKeyPassphrase = process.env.SIGNER_KEY_PASSPHRASE;
