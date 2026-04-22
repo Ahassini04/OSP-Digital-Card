@@ -51,7 +51,7 @@ export async function createPass(customerId: string): Promise<PassResult> {
     passTypeIdentifier: PASS_TYPE_ID,
     teamIdentifier: TEAM_ID,
     organizationName: "Orphan Sponsorship Program",
-    description: "OSP Coffee Cart Loyalty Card",
+    description: "OSP Digital Loyalty Card",
     foregroundColor: "rgb(40, 55, 80)",
     backgroundColor: "rgb(240, 245, 252)",
     labelColor: "rgb(0, 122, 255)",
@@ -101,7 +101,7 @@ export async function createPass(customerId: string): Promise<PassResult> {
       changeMessage: "You now have %@ points.",
     });
 
-    pass.primaryFields.push({
+    pass.secondaryFields.push({
       key: "name",
       label: "MEMBER",
       value: customer.name,
@@ -122,7 +122,7 @@ export async function createPass(customerId: string): Promise<PassResult> {
     pass.backFields.push({
       key: "info",
       label: "How it works",
-      value: "Earn points with every purchase at the OSP Coffee Cart! Show your QR code to the barista and they'll add points to your card.\n\nSave up your points and redeem them for free drinks and treats.",
+      value: "Earn points with every purchase! Show your QR code and points will be added to your card.\n\nSave up your points and redeem them for rewards.",
     });
 
     pass.backFields.push({
