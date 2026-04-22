@@ -30,7 +30,7 @@ router.get("/api/invite-qr", async (req: Request, res: Response) => {
   }
 });
 
-// Public registration + pass download
+// Public registration — returns JSON with customer ID for pass download
 router.post("/api/join", async (req: Request, res: Response) => {
   const { name, email } = req.body;
 
@@ -93,17 +93,7 @@ router.post("/api/join", async (req: Request, res: Response) => {
         .delete()
         .eq("customer_id", existing.id);
 
-      try {
-        const { buffer } = await createPass(existing.id);
-        res.set({
-          "Content-Type": "application/vnd.apple.pkpass",
-          "Content-Disposition": "attachment; filename=osp-coffee-card.pkpass",
-        });
-        return res.send(buffer);
-      } catch (err: any) {
-        console.error("Re-join error:", err.message);
-        return res.status(500).json({ error: "Could not create your loyalty card. Please try again." });
-      }
+      return res.json({ id: existing.id });
     }
 
     // Check if they have an active wallet (device registrations)
@@ -124,18 +114,8 @@ router.post("/api/join", async (req: Request, res: Response) => {
       }
     }
 
-    // No active wallet — re-issue a pass for the existing member
-    try {
-      const { buffer } = await createPass(existing.id);
-      res.set({
-        "Content-Type": "application/vnd.apple.pkpass",
-        "Content-Disposition": "attachment; filename=osp-coffee-card.pkpass",
-      });
-      return res.send(buffer);
-    } catch (err: any) {
-      console.error("Re-join error:", err.message);
-      return res.status(500).json({ error: "Could not create your loyalty card. Please try again." });
-    }
+    // No active wallet — allow re-download
+    return res.json({ id: existing.id });
   }
 
   const id = crypto.randomUUID();
@@ -152,16 +132,27 @@ router.post("/api/join", async (req: Request, res: Response) => {
       throw insertErr;
     }
 
-    const { buffer } = await createPass(id);
+    res.json({ id });
+  } catch (err: any) {
+    console.error("Join error:", err.message);
+    res.status(500).json({ error: "Could not create your loyalty card. Please try again." });
+  }
+});
 
+// Download pass — Safari needs a direct GET navigation to handle .pkpass files
+router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
+  const customerId = req.params.id as string;
+
+  try {
+    const { buffer } = await createPass(customerId);
     res.set({
       "Content-Type": "application/vnd.apple.pkpass",
       "Content-Disposition": "attachment; filename=osp-coffee-card.pkpass",
     });
     res.send(buffer);
   } catch (err: any) {
-    console.error("Join error:", err.message);
-    res.status(500).json({ error: "Could not create your loyalty card. Please try again." });
+    console.error("Pass download error:", err.message);
+    res.status(500).send("Could not generate your loyalty card. Please try again.");
   }
 });
 

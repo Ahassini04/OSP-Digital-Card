@@ -38,22 +38,16 @@ document.getElementById("joinForm").addEventListener("submit", async (e) => {
       );
     }
 
+    const data = await res.json();
+
     if (!res.ok) {
-      const data = await res.json();
       btn.disabled = false;
       btn.textContent = "Get My Loyalty Card";
       return showToast(data.error || "Something went wrong", "error");
     }
 
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "osp-coffee-card.pkpass";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    // Navigate to the pass download URL — Safari handles .pkpass natively this way
+    window.location.href = "/api/join/pass/" + data.id;
 
     showToast("Loyalty card created successfully!", "success");
     document.getElementById("form-state").classList.add("hide");

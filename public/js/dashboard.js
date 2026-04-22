@@ -116,8 +116,8 @@ function renderMembers(members) {
         <td><span class="points-value">${m.points_balance}</span></td>
         <td>${m.total_points_earned}</td>
         <td>${m.total_points_redeemed}</td>
-        <td>${m.created_at ? new Date(m.created_at + "Z").toLocaleDateString() : "\u2014"}</td>
-        <td>${m.last_scan ? timeAgo(new Date(m.last_scan + "Z")) : "Never"}</td>
+        <td>${m.created_at ? new Date(m.created_at).toLocaleDateString() : "\u2014"}</td>
+        <td>${m.last_scan ? timeAgo(new Date(m.last_scan)) : "Never"}</td>
         <td>
           ${m.voided ? "" : `
           <div class="actions-cell">
