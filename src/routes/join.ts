@@ -151,8 +151,8 @@ router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
     });
     res.send(buffer);
   } catch (err: any) {
-    console.error("Pass download error:", err.message);
-    res.status(500).send("Could not generate your loyalty card. Please try again.");
+    console.error("Pass download error:", err.message, err.stack);
+    res.status(500).json({ error: err.message });
   }
 });
 
