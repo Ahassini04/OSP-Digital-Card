@@ -50,3 +50,27 @@ CREATE INDEX idx_passes_customer_id ON passes(customer_id);
 CREATE INDEX idx_registrations_device ON registrations(device_library_id);
 CREATE INDEX idx_registrations_serial ON registrations(serial_number);
 CREATE INDEX idx_point_events_customer ON point_events(customer_id);
+
+-- ══════════════════════════════════════════════════════════
+-- Row Level Security (RLS)
+-- ══════════════════════════════════════════════════════════
+-- The server connects with the service_role key, which bypasses RLS.
+-- These policies block all access via the anon key / client-side,
+-- ensuring that even if the anon key leaks, no data is exposed.
+
+ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE point_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE passes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE registrations ENABLE ROW LEVEL SECURITY;
+
+-- Deny all access via the anon role (no policies = no access when RLS is on).
+-- The service_role key used by the server bypasses RLS entirely,
+-- so the server continues to work without any policy grants.
+
+-- Revoke direct table access from anon and authenticated roles as an extra layer
+REVOKE ALL ON customers FROM anon, authenticated;
+REVOKE ALL ON admins FROM anon, authenticated;
+REVOKE ALL ON point_events FROM anon, authenticated;
+REVOKE ALL ON passes FROM anon, authenticated;
+REVOKE ALL ON registrations FROM anon, authenticated;

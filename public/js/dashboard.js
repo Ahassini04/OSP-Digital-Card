@@ -36,6 +36,25 @@ function showToast(message, type = "success") {
   }, 4000);
 }
 
+// ── Session-aware fetch wrapper ──
+// Handles 401 (expired session) by redirecting to login smoothly.
+
+async function apiFetch(url, options) {
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    window.location.href = "/admin/login";
+    throw new Error("Session expired");
+  }
+  return res;
+}
+
+// ── Visibility change: reload data when user returns to tab ──
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    loadMembers();
+  }
+});
+
 // ── Tab Switching ──
 
 document.querySelectorAll(".tab").forEach((tab) => {
@@ -51,9 +70,12 @@ document.querySelectorAll(".tab").forEach((tab) => {
 
 async function loadMembers() {
   const url = currentFilter === "deactivated" ? "/admin/api/members?voided=1" : "/admin/api/members";
-  const res = await fetch(url);
-  if (res.status === 401) return (window.location.href = "/admin/login");
-  const raw = await res.json();
+  try {
+    const res = await apiFetch(url);
+    var raw = await res.json();
+  } catch {
+    return;
+  }
 
   // Filter based on current view
   if (currentFilter === "deactivated") {
@@ -170,7 +192,7 @@ async function saveMember(id) {
   const name = document.getElementById("edit-name").value;
   const email = document.getElementById("edit-email").value;
   try {
-    const res = await fetch("/admin/api/members/" + id, {
+    const res = await apiFetch("/admin/api/members/" + id, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, email }),
@@ -212,7 +234,7 @@ function openDeleteModal(id, name) {
 
 async function deleteMember(id) {
   try {
-    const res = await fetch("/admin/api/members/" + id, { method: "DELETE" });
+    const res = await apiFetch("/admin/api/members/" + id, { method: "DELETE" });
     if (!res.ok) {
       const d = await res.json();
       return showToast(d.error, "error");
@@ -261,7 +283,7 @@ function startScanner() {
         btn.textContent = "Start Scanner";
 
         try {
-          const res = await fetch("/admin/api/scan", {
+          const res = await apiFetch("/admin/api/scan", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ qrData: decodedText }),
@@ -335,7 +357,7 @@ async function doAddPoints() {
   memberInfo.querySelectorAll("button").forEach((b) => (b.disabled = true));
 
   try {
-    const res = await fetch("/admin/api/members/" + scannedMemberId + "/add-points", {
+    const res = await apiFetch("/admin/api/members/" + scannedMemberId + "/add-points", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ points }),
@@ -388,7 +410,7 @@ async function doRedeemPoints() {
   memberInfo.querySelectorAll("button").forEach((b) => (b.disabled = true));
 
   try {
-    const res = await fetch("/admin/api/members/" + scannedMemberId + "/redeem-points", {
+    const res = await apiFetch("/admin/api/members/" + scannedMemberId + "/redeem-points", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ points }),

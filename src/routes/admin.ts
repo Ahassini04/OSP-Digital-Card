@@ -21,7 +21,7 @@ async function ensureAdmin(): Promise<void> {
 
   if (!admin) {
     const defaultUser = process.env.ADMIN_USERNAME || "admin";
-    const defaultPass = process.env.ADMIN_PASSWORD || "ospcoffee";
+    const defaultPass = process.env.ADMIN_PASSWORD || "ospadmin";
     await supabase.from("admins").insert({
       username: defaultUser,
       password_hash: hashPassword(defaultPass),

@@ -91,7 +91,7 @@ export async function createPass(customerId: string): Promise<PassResult> {
     pass.backFields.push({
       key: "info",
       label: "Card Deactivated",
-      value: "This loyalty card has been deactivated. Please visit the coffee cart or register again at the join page to get a new card.",
+      value: "This loyalty card has been deactivated. Please register again at the join page to get a new card.",
     });
   } else {
     pass.headerFields.push({
@@ -125,11 +125,6 @@ export async function createPass(customerId: string): Promise<PassResult> {
       value: "Earn points with every purchase! Show your QR code and points will be added to your card.\n\nSave up your points and redeem them for rewards.",
     });
 
-    pass.backFields.push({
-      key: "member-id",
-      label: "Member ID",
-      value: customerId,
-    });
   }
 
   pass.setBarcodes({

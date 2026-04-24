@@ -7,7 +7,7 @@
     "start": "node dist/server.js",
     "dev": "tsx --watch src/server.ts"
   },
-  "description": "OSP Coffee Cart digital loyalty stamp card for Apple Wallet",
+  "description": "OSP Digital Loyalty Card for Apple Wallet",
   "dependencies": {
     "@supabase/supabase-js": "^2.104.0",
     "dotenv": "^17.4.2",

@@ -49,7 +49,7 @@ router.post("/:customerId/pass", async (req: Request, res: Response) => {
     const { buffer } = await createPass(req.params.customerId as string);
     res.set({
       "Content-Type": "application/vnd.apple.pkpass",
-      "Content-Disposition": "attachment; filename=osp-coffee-card.pkpass",
+      "Content-Disposition": "attachment; filename=osp-loyalty-card.pkpass",
     });
     res.send(buffer);
   } catch (err: any) {

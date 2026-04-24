@@ -147,7 +147,7 @@ router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
     const { buffer } = await createPass(customerId);
     res.set({
       "Content-Type": "application/vnd.apple.pkpass",
-      "Content-Disposition": "attachment; filename=osp-coffee-card.pkpass",
+      "Content-Disposition": "attachment; filename=osp-loyalty-card.pkpass",
     });
     res.send(buffer);
   } catch (err: any) {

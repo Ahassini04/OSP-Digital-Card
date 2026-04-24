@@ -11,7 +11,10 @@ export function getSupabase(): SupabaseClient {
         "Missing SUPABASE_URL or SUPABASE_SECRET_KEY environment variables"
       );
     }
-    supabase = createClient(url, key);
+    supabase = createClient(url, key, {
+      db: { schema: "public" },
+      auth: { persistSession: false },
+    });
   }
   return supabase;
 }

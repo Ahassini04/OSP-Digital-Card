@@ -21,7 +21,8 @@ app.use(
       process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex"),
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 24 * 60 * 60 * 1000 },
+    rolling: true,
+    cookie: { maxAge: 7 * 24 * 60 * 60 * 1000 },
   })
 );
 
