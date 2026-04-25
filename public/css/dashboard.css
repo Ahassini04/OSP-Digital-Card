@@ -888,10 +888,10 @@ tr:hover td {
 .info-trigger {
   position: relative;
   cursor: help;
-  margin-left: -2px;
-  flex-shrink: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  vertical-align: middle;
+  margin-left: 4px;
 }
 
 .info-icon {
