@@ -847,6 +847,11 @@ tr:hover td {
   line-height: 1;
 }
 
+.checkbox-label span:not(.info-trigger):not(.info-icon):not(.info-tooltip) {
+  position: relative;
+  top: 2px;
+}
+
 .checkbox-label input[type="checkbox"] {
   -webkit-appearance: none;
   appearance: none;
@@ -890,6 +895,7 @@ tr:hover td {
   flex-shrink: 0;
   display: flex;
   align-items: center;
+  top: -1px;
 }
 
 .info-icon {
