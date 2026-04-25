@@ -304,7 +304,7 @@ function toggleRedemptionCheckbox(currentPoints) {
   }
 }
 
-function showPointsError(msg) {
+function showModalError(msg) {
   const errorEl = document.getElementById("points-modal-error");
   errorEl.style.display = "none";
   errorEl.textContent = msg;
@@ -325,12 +325,12 @@ async function savePoints(id) {
 
   const pointsVal = parseInt(points, 10);
   if (isNaN(pointsVal) || pointsVal < 0) {
-    showPointsError("Points cannot be negative");
+    showModalError("Points cannot be negative");
     return;
   }
 
   if (!password) {
-    showPointsError("Password is required");
+    showModalError("Password is required");
     return;
   }
 
@@ -346,7 +346,7 @@ async function savePoints(id) {
     });
     const data = await res.json();
     if (!res.ok) {
-      showPointsError(data.error);
+      showModalError(data.error);
       saveBtn.disabled = false;
       saveBtn.textContent = "Update Points";
       return;
