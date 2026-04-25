@@ -838,22 +838,51 @@ tr:hover td {
 }
 
 .checkbox-label {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
   font-size: 14px;
   color: var(--text);
-  line-height: 1;
+  line-height: 16px;
+  vertical-align: middle;
 }
 
 .checkbox-label input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
   width: 16px;
   height: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
   accent-color: var(--teal);
   cursor: pointer;
   flex-shrink: 0;
   margin: 0;
+  position: relative;
+}
+
+.checkbox-label input[type="checkbox"]:checked {
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.checkbox-label input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 5px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.checkbox-label span {
+  display: inline-flex;
+  align-items: center;
 }
 
 .info-trigger {
@@ -862,6 +891,7 @@ tr:hover td {
   align-items: center;
   cursor: help;
   margin-left: 4px;
+  vertical-align: middle;
 }
 
 .info-icon {
