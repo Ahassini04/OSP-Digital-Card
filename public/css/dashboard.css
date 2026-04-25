@@ -838,61 +838,28 @@ tr:hover td {
 }
 
 .checkbox-label {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
   cursor: pointer;
   font-size: 14px;
   color: var(--text);
-  line-height: 16px;
-  vertical-align: middle;
 }
 
 .checkbox-label input[type="checkbox"] {
-  -webkit-appearance: none;
-  appearance: none;
   width: 16px;
   height: 16px;
-  border: 1.5px solid rgba(255, 255, 255, 0.2);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
   accent-color: var(--teal);
   cursor: pointer;
   flex-shrink: 0;
   margin: 0;
-  position: relative;
-  box-sizing: border-box;
-}
-
-.checkbox-label input[type="checkbox"]:checked {
-  background: var(--teal);
-  border-color: var(--teal);
-}
-
-.checkbox-label input[type="checkbox"]:checked::after {
-  content: "";
-  position: absolute;
-  left: 4.5px;
-  top: 1.5px;
-  width: 5px;
-  height: 9px;
-  border: solid white;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.checkbox-label span {
-  display: inline-flex;
-  align-items: center;
 }
 
 .info-trigger {
   position: relative;
-  display: inline-flex;
-  align-items: center;
   cursor: help;
-  margin-left: 4px;
-  vertical-align: middle;
+  margin-left: 2px;
+  flex-shrink: 0;
 }
 
 .info-icon {
@@ -920,7 +887,8 @@ tr:hover td {
 }
 
 .info-tooltip {
-  display: none;
+  visibility: hidden;
+  opacity: 0;
   position: absolute;
   bottom: calc(100% + 8px);
   left: 50%;
@@ -937,10 +905,12 @@ tr:hover td {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   pointer-events: none;
   z-index: 10;
+  transition: opacity 0.15s, visibility 0.15s;
 }
 
 .info-trigger:hover .info-tooltip {
-  display: block;
+  visibility: visible;
+  opacity: 1;
 }
 
 /* ── Loading Spinner ── */

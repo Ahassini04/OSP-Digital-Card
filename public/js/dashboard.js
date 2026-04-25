@@ -268,7 +268,7 @@ function openPointsModal(id, name, currentPoints) {
         <div class="form-group redemption-check" id="redemption-check" style="display:none;">
           <label class="checkbox-label">
             <input type="checkbox" id="is-redemption">
-            <span>This is a redemption</span>
+            This is a redemption
             <span class="info-trigger">
               <span class="info-icon">i</span>
               <span class="info-tooltip">If checked, points will be added to the redeemed total. If unchecked, points will be removed from total earned instead.</span>
@@ -304,23 +304,33 @@ function toggleRedemptionCheckbox(currentPoints) {
   }
 }
 
+function showPointsError(msg) {
+  const errorEl = document.getElementById("points-modal-error");
+  errorEl.style.display = "none";
+  errorEl.textContent = msg;
+  void errorEl.offsetWidth;
+  errorEl.style.display = "block";
+  errorEl.classList.remove("shake");
+  void errorEl.offsetWidth;
+  errorEl.classList.add("shake");
+  clearTimeout(errorEl._timeout);
+  errorEl._timeout = setTimeout(() => { errorEl.style.display = "none"; }, 3000);
+}
+
 async function savePoints(id) {
   const points = document.getElementById("edit-points").value;
   const password = document.getElementById("edit-points-password").value;
   const isRedemptionEl = document.getElementById("is-redemption");
   const isRedemption = isRedemptionEl ? isRedemptionEl.checked : false;
-  const errorEl = document.getElementById("points-modal-error");
 
   const pointsVal = parseInt(points, 10);
   if (isNaN(pointsVal) || pointsVal < 0) {
-    errorEl.textContent = "Points cannot be negative";
-    errorEl.style.display = "block";
+    showPointsError("Points cannot be negative");
     return;
   }
 
   if (!password) {
-    errorEl.textContent = "Password is required";
-    errorEl.style.display = "block";
+    showPointsError("Password is required");
     return;
   }
 
@@ -336,14 +346,7 @@ async function savePoints(id) {
     });
     const data = await res.json();
     if (!res.ok) {
-      // Re-trigger animation on repeated errors so user notices
-      errorEl.style.display = "none";
-      errorEl.textContent = data.error;
-      void errorEl.offsetWidth; // force reflow
-      errorEl.style.display = "block";
-      errorEl.classList.remove("shake");
-      void errorEl.offsetWidth;
-      errorEl.classList.add("shake");
+      showPointsError(data.error);
       saveBtn.disabled = false;
       saveBtn.textContent = "Update Points";
       return;
