@@ -268,12 +268,7 @@ function openPointsModal(id, name, currentPoints) {
         <div class="form-group redemption-check" id="redemption-check" style="display:none;">
           <label class="checkbox-label">
             <input type="checkbox" id="is-redemption">
-            <span style="display:flex;align-items:center;gap:6px;">This is a redemption
-              <span class="info-trigger">
-                <span class="info-icon">i</span>
-                <span class="info-tooltip">If checked, points will be added to the redeemed total. If unchecked, points will be removed from total earned instead.</span>
-              </span>
-            </span>
+            <span>This is a redemption</span><span class="info-trigger"><span class="info-icon">i</span><span class="info-tooltip">If checked, points will be added to the redeemed total. If unchecked, points will be removed from total earned instead.</span></span>
           </label>
         </div>
         <div class="form-group">
