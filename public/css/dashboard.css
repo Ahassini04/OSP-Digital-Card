@@ -835,6 +835,9 @@ tr:hover td {
 /* ── Redemption Checkbox ── */
 .redemption-check {
   animation: slideUp 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .checkbox-label {
@@ -858,12 +861,30 @@ tr:hover td {
   position: relative;
   display: inline-flex;
   align-items: center;
-  color: var(--text-dim);
   cursor: help;
-  margin-left: 2px;
 }
 
-.info-trigger:hover {
+.info-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.info-trigger:hover .info-icon {
+  background: rgba(48, 200, 208, 0.15);
+  border-color: rgba(48, 200, 208, 0.3);
   color: var(--teal);
 }
 
@@ -878,6 +899,7 @@ tr:hover td {
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 12px;
+  font-style: normal;
   color: var(--text-dim);
   line-height: 1.5;
   width: 240px;
@@ -888,6 +910,26 @@ tr:hover td {
 
 .info-trigger:hover .info-tooltip {
   display: block;
+}
+
+/* ── Loading Spinner ── */
+.loading-cell {
+  text-align: center;
+  padding: 40px 0 !important;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(255, 255, 255, 0.08);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 0 auto;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 /* ── Points Modal ── */

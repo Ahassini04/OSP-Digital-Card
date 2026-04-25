@@ -85,10 +85,13 @@ moveTabIndicator(document.querySelector(".tab.active"));
 
 async function loadMembers() {
   const url = currentFilter === "deactivated" ? "/admin/api/members?voided=1" : "/admin/api/members";
+  const tbody = document.getElementById("members-table");
+  tbody.innerHTML = `<tr><td colspan="8" class="loading-cell"><div class="spinner"></div></td></tr>`;
   try {
     const res = await apiFetch(url);
     var raw = await res.json();
   } catch {
+    tbody.innerHTML = "";
     return;
   }
 
@@ -266,11 +269,11 @@ function openPointsModal(id, name, currentPoints) {
           <label class="checkbox-label">
             <input type="checkbox" id="is-redemption">
             <span>This is a redemption</span>
-            <span class="info-trigger">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-              <span class="info-tooltip">If checked, points will be added to the redeemed total. If unchecked, points will be removed from total earned instead.</span>
-            </span>
           </label>
+          <span class="info-trigger">
+            <span class="info-icon">i</span>
+            <span class="info-tooltip">If checked, points will be added to the redeemed total. If unchecked, points will be removed from total earned instead.</span>
+          </span>
         </div>
         <div class="form-group">
           <label>Password</label>
