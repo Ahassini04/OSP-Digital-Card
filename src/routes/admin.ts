@@ -300,10 +300,9 @@ router.post(
   requireAuth,
   async (req: Request, res: Response) => {
     const memberId = req.params.id as string;
-    const { points, password } = req.body;
-    const editPassword = process.env.POINTS_EDIT_PASSWORD || "osppointchange";
+    const { points, password, isRedemption } = req.body;
 
-    if (password !== editPassword) {
+    if (password !== "osppointchange") {
       return res.status(403).json({ error: "Incorrect password" });
     }
 
@@ -331,11 +330,16 @@ router.post(
       updated_at: new Date().toISOString(),
     };
 
-    // Adjust totals to stay consistent
     if (diff > 0) {
       updates.total_points_earned = customer.total_points_earned + diff;
     } else if (diff < 0) {
-      updates.total_points_redeemed = customer.total_points_redeemed + Math.abs(diff);
+      if (isRedemption) {
+        // Treat as a redemption: add to redeemed total
+        updates.total_points_redeemed = customer.total_points_redeemed + Math.abs(diff);
+      } else {
+        // Correction: remove from total earned
+        updates.total_points_earned = Math.max(0, customer.total_points_earned - Math.abs(diff));
+      }
     }
 
     await supabase

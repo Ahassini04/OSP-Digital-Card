@@ -60,24 +60,9 @@ document.addEventListener("visibilitychange", () => {
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
     tab.classList.add("active");
-
-    const currentPanel = document.querySelector(".panel.active");
-    const nextPanel = document.getElementById("panel-" + tab.dataset.panel);
-    if (currentPanel === nextPanel) return;
-
-    if (currentPanel) {
-      currentPanel.classList.add("panel-exit");
-      currentPanel.classList.remove("active");
-    }
-    nextPanel.classList.add("active", "panel-enter");
-
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (currentPanel) currentPanel.classList.remove("panel-exit");
-        nextPanel.classList.remove("panel-enter");
-      });
-    });
+    document.getElementById("panel-" + tab.dataset.panel).classList.add("active");
   });
 });
 
@@ -244,7 +229,14 @@ function openPointsModal(id, name, currentPoints) {
         </div>
         <div class="form-group">
           <label>New Balance</label>
-          <input type="number" class="form-input" id="edit-points" min="0" value="${currentPoints}" placeholder="Enter new points balance">
+          <input type="number" class="form-input" id="edit-points" min="0" value="${currentPoints}" placeholder="Enter new points balance" oninput="toggleRedemptionCheckbox(${currentPoints})">
+        </div>
+        <div class="form-group redemption-check" id="redemption-check" style="display:none;">
+          <label class="checkbox-label">
+            <input type="checkbox" id="is-redemption">
+            <span>This is a redemption (points used for a reward)</span>
+          </label>
+          <p class="checkbox-hint">If unchecked, points will be removed from total earned instead.</p>
         </div>
         <div class="form-group">
           <label>Password</label>
@@ -265,9 +257,21 @@ function openPointsModal(id, name, currentPoints) {
   document.getElementById("edit-points").focus();
 }
 
+function toggleRedemptionCheckbox(currentPoints) {
+  const newVal = parseInt(document.getElementById("edit-points").value, 10);
+  const checkDiv = document.getElementById("redemption-check");
+  if (!isNaN(newVal) && newVal < currentPoints) {
+    checkDiv.style.display = "block";
+  } else {
+    checkDiv.style.display = "none";
+  }
+}
+
 async function savePoints(id) {
   const points = document.getElementById("edit-points").value;
   const password = document.getElementById("edit-points-password").value;
+  const isRedemptionEl = document.getElementById("is-redemption");
+  const isRedemption = isRedemptionEl ? isRedemptionEl.checked : false;
   const errorEl = document.getElementById("points-modal-error");
 
   if (!password) {
@@ -284,12 +288,18 @@ async function savePoints(id) {
     const res = await apiFetch("/admin/api/members/" + id + "/set-points", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ points, password }),
+      body: JSON.stringify({ points, password, isRedemption }),
     });
     const data = await res.json();
     if (!res.ok) {
+      // Re-trigger animation on repeated errors so user notices
+      errorEl.style.display = "none";
       errorEl.textContent = data.error;
+      void errorEl.offsetWidth; // force reflow
       errorEl.style.display = "block";
+      errorEl.classList.remove("shake");
+      void errorEl.offsetWidth;
+      errorEl.classList.add("shake");
       saveBtn.disabled = false;
       saveBtn.textContent = "Update Points";
       return;
