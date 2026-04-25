@@ -844,15 +844,43 @@ tr:hover td {
   cursor: pointer;
   font-size: 14px;
   color: var(--text);
+  line-height: 1;
 }
 
 .checkbox-label input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
   width: 16px;
   height: 16px;
-  accent-color: var(--teal);
+  min-width: 16px;
+  min-height: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
   cursor: pointer;
   flex-shrink: 0;
   margin: 0;
+  padding: 0;
+  position: relative;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.checkbox-label input[type="checkbox"]:checked {
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.checkbox-label input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 5px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 .info-trigger {
@@ -860,6 +888,8 @@ tr:hover td {
   cursor: help;
   margin-left: 2px;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
 }
 
 .info-icon {
@@ -951,6 +981,11 @@ tr:hover td {
   border: 1px solid rgba(255, 107, 107, 0.2);
   color: #ff6b6b;
   margin-top: 4px;
+  transition: opacity 0.4s ease;
+}
+
+.points-modal-error.fading {
+  opacity: 0;
 }
 
 .points-modal-error.shake {

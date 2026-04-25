@@ -268,7 +268,7 @@ function openPointsModal(id, name, currentPoints) {
         <div class="form-group redemption-check" id="redemption-check" style="display:none;">
           <label class="checkbox-label">
             <input type="checkbox" id="is-redemption">
-            This is a redemption
+            <span>This is a redemption</span>
             <span class="info-trigger">
               <span class="info-icon">i</span>
               <span class="info-tooltip">If checked, points will be added to the redeemed total. If unchecked, points will be removed from total earned instead.</span>
@@ -306,15 +306,25 @@ function toggleRedemptionCheckbox(currentPoints) {
 
 function showModalError(msg) {
   const errorEl = document.getElementById("points-modal-error");
+  // Clear any pending timers so a new error resets instantly
+  clearTimeout(errorEl._fadeTimeout);
+  clearTimeout(errorEl._hideTimeout);
+  // Reset state immediately
+  errorEl.classList.remove("fading", "shake");
   errorEl.style.display = "none";
   errorEl.textContent = msg;
   void errorEl.offsetWidth;
   errorEl.style.display = "block";
-  errorEl.classList.remove("shake");
   void errorEl.offsetWidth;
   errorEl.classList.add("shake");
-  clearTimeout(errorEl._timeout);
-  errorEl._timeout = setTimeout(() => { errorEl.style.display = "none"; }, 3000);
+  // Fade out after 3s, then hide
+  errorEl._fadeTimeout = setTimeout(() => {
+    errorEl.classList.add("fading");
+    errorEl._hideTimeout = setTimeout(() => {
+      errorEl.style.display = "none";
+      errorEl.classList.remove("fading");
+    }, 400);
+  }, 3000);
 }
 
 async function savePoints(id) {
