@@ -861,6 +861,7 @@ tr:hover td {
   flex-shrink: 0;
   margin: 0;
   position: relative;
+  box-sizing: border-box;
 }
 
 .checkbox-label input[type="checkbox"]:checked {
