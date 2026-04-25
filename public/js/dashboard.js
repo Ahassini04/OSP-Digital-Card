@@ -57,14 +57,29 @@ document.addEventListener("visibilitychange", () => {
 
 // ── Tab Switching ──
 
+// ── Sliding tab indicator ──
+const tabsContainer = document.querySelector(".tabs");
+const tabIndicator = document.createElement("div");
+tabIndicator.className = "tab-indicator";
+tabsContainer.appendChild(tabIndicator);
+
+function moveTabIndicator(tab) {
+  tabIndicator.style.left = tab.offsetLeft + "px";
+  tabIndicator.style.width = tab.offsetWidth + "px";
+}
+
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
     tab.classList.add("active");
     document.getElementById("panel-" + tab.dataset.panel).classList.add("active");
+    moveTabIndicator(tab);
   });
 });
+
+// Set initial position
+moveTabIndicator(document.querySelector(".tab.active"));
 
 // ── Members ──
 
@@ -99,13 +114,29 @@ async function loadMembers() {
   renderMembers(allMembers);
 }
 
+// ── Sliding toggle indicator ──
+const toggleContainer = document.querySelector(".status-toggle");
+const toggleIndicator = document.createElement("div");
+toggleIndicator.className = "toggle-indicator";
+toggleContainer.appendChild(toggleIndicator);
+
+function moveToggleIndicator(btn) {
+  toggleIndicator.style.left = btn.offsetLeft + "px";
+  toggleIndicator.style.width = btn.offsetWidth + "px";
+}
+
+// Set initial position
+moveToggleIndicator(toggleContainer.querySelector("button.active"));
+
 function setFilter(filter) {
   currentFilter = filter;
   document.getElementById("members-title").textContent =
     filter === "deactivated" ? "Deactivated Members" : "Active Members";
 
   document.querySelectorAll(".status-toggle button").forEach((btn) => {
-    btn.classList.toggle("active", btn.textContent.trim().toLowerCase() === filter);
+    const isActive = btn.textContent.trim().toLowerCase() === filter;
+    btn.classList.toggle("active", isActive);
+    if (isActive) moveToggleIndicator(btn);
   });
 
   loadMembers();

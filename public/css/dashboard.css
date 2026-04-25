@@ -1,5 +1,10 @@
+html, body {
+  min-height: 100vh;
+}
+
 body {
   background: linear-gradient(160deg, #0a1628 0%, #0f2439 35%, #122d45 60%, #0d1f38 85%, #0a1628 100%) fixed;
+  background-attachment: fixed;
 }
 
 /* ── Header ── */
@@ -78,6 +83,18 @@ header {
   padding: 4px;
   margin-bottom: 28px;
   border: 1px solid var(--card-border);
+  position: relative;
+}
+
+.tab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 11px;
+  background: var(--gradient-accent);
+  box-shadow: 0 4px 15px rgba(26, 120, 160, 0.3);
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 0;
 }
 
 .tab {
@@ -89,41 +106,26 @@ header {
   font-weight: 500;
   cursor: pointer;
   color: var(--text-dim);
-  transition: all 0.2s;
+  transition: color 0.25s;
+  position: relative;
+  z-index: 1;
 }
 
 .tab.active {
-  background: var(--gradient-accent);
   color: white;
-  box-shadow: 0 4px 15px rgba(26, 120, 160, 0.3);
 }
 
 .tab:hover:not(.active) {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.04);
 }
 
 /* ── Panels ── */
-.panels-wrapper {
-  position: relative;
-}
-
 .panel {
-  opacity: 0;
-  transform: translateY(10px);
-  pointer-events: none;
-  position: absolute;
-  width: 100%;
-  top: 0;
-  left: 0;
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  display: none;
 }
 
 .panel.active {
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
-  position: relative;
+  display: block;
 }
 
 /* ── Cards ── */
@@ -253,6 +255,18 @@ tr:hover td {
   border-radius: 10px;
   padding: 3px;
   border: 1px solid var(--card-border);
+  position: relative;
+}
+
+.toggle-indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 8px;
+  background: var(--gradient-accent);
+  box-shadow: 0 3px 12px rgba(26, 120, 160, 0.3);
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 0;
 }
 
 .status-toggle button {
@@ -264,19 +278,18 @@ tr:hover td {
   border: none;
   background: transparent;
   color: var(--text-dim);
-  transition: all 0.25s;
+  transition: color 0.25s;
   letter-spacing: 0.3px;
+  position: relative;
+  z-index: 1;
 }
 
 .status-toggle button.active {
-  background: var(--gradient-accent);
   color: white;
-  box-shadow: 0 3px 12px rgba(26, 120, 160, 0.3);
 }
 
 .status-toggle button:hover:not(.active) {
   color: var(--text);
-  background: rgba(255, 255, 255, 0.05);
 }
 
 /* ── Search Bar ── */
