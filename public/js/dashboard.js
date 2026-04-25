@@ -269,11 +269,11 @@ function openPointsModal(id, name, currentPoints) {
           <label class="checkbox-label">
             <input type="checkbox" id="is-redemption">
             <span>This is a redemption</span>
+            <span class="info-trigger">
+              <span class="info-icon">i</span>
+              <span class="info-tooltip">If checked, points will be added to the redeemed total. If unchecked, points will be removed from total earned instead.</span>
+            </span>
           </label>
-          <span class="info-trigger">
-            <span class="info-icon">i</span>
-            <span class="info-tooltip">If checked, points will be added to the redeemed total. If unchecked, points will be removed from total earned instead.</span>
-          </span>
         </div>
         <div class="form-group">
           <label>Password</label>
@@ -310,6 +310,13 @@ async function savePoints(id) {
   const isRedemptionEl = document.getElementById("is-redemption");
   const isRedemption = isRedemptionEl ? isRedemptionEl.checked : false;
   const errorEl = document.getElementById("points-modal-error");
+
+  const pointsVal = parseInt(points, 10);
+  if (isNaN(pointsVal) || pointsVal < 0) {
+    errorEl.textContent = "Points cannot be negative";
+    errorEl.style.display = "block";
+    return;
+  }
 
   if (!password) {
     errorEl.textContent = "Password is required";
