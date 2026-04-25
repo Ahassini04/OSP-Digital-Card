@@ -839,17 +839,14 @@ tr:hover td {
 
 .checkbox-label {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
   cursor: pointer;
   font-size: 14px;
   color: var(--text);
   line-height: 1;
-}
-
-.checkbox-label span:not(.info-trigger):not(.info-icon):not(.info-tooltip) {
-  position: relative;
-  top: 2px;
+  white-space: nowrap;
 }
 
 .checkbox-label input[type="checkbox"] {
@@ -895,7 +892,6 @@ tr:hover td {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  top: -1px;
 }
 
 .info-icon {
