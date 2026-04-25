@@ -294,6 +294,84 @@ router.delete(
   }
 );
 
+// Set points balance (password-protected)
+router.post(
+  "/api/members/:id/set-points",
+  requireAuth,
+  async (req: Request, res: Response) => {
+    const memberId = req.params.id as string;
+    const { points, password } = req.body;
+    const editPassword = process.env.POINTS_EDIT_PASSWORD || "osppointchange";
+
+    if (password !== editPassword) {
+      return res.status(403).json({ error: "Incorrect password" });
+    }
+
+    const newBalance = parseInt(points, 10);
+    if (isNaN(newBalance) || newBalance < 0) {
+      return res.status(400).json({ error: "Points must be a non-negative number" });
+    }
+
+    const supabase = getSupabase();
+
+    const { data: customer } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("id", memberId)
+      .maybeSingle();
+
+    if (!customer) {
+      return res.status(404).json({ error: "Member not found" });
+    }
+
+    const diff = newBalance - customer.points_balance;
+
+    const updates: Record<string, any> = {
+      points_balance: newBalance,
+      updated_at: new Date().toISOString(),
+    };
+
+    // Adjust totals to stay consistent
+    if (diff > 0) {
+      updates.total_points_earned = customer.total_points_earned + diff;
+    } else if (diff < 0) {
+      updates.total_points_redeemed = customer.total_points_redeemed + Math.abs(diff);
+    }
+
+    await supabase
+      .from("customers")
+      .update(updates)
+      .eq("id", memberId);
+
+    if (diff !== 0) {
+      await supabase.from("point_events").insert({
+        customer_id: memberId,
+        event_type: diff > 0 ? "admin_adjust_add" : "admin_adjust_subtract",
+        points: Math.abs(diff),
+      });
+    }
+
+    // Push wallet update
+    pushUpdateToCustomer(memberId).catch((e: any) =>
+      console.error("APNs push failed:", e)
+    );
+
+    const { data: updated } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("id", memberId)
+      .single();
+
+    res.json({
+      success: true,
+      memberName: updated?.name,
+      previousBalance: customer.points_balance,
+      newBalance,
+      diff,
+    });
+  }
+);
+
 // Edit member info
 router.put(
   "/api/members/:id",

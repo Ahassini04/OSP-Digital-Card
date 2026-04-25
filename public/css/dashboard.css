@@ -106,10 +106,20 @@ header {
 /* ── Panels ── */
 .panel {
   display: none;
+  animation: panelIn 0.3s ease forwards;
 }
 
 .panel.active {
   display: block;
+}
+
+.panel.panel-enter {
+  animation: panelIn 0.3s ease forwards;
+}
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ── Cards ── */
@@ -803,6 +813,26 @@ tr:hover td {
   text-align: center;
   font-size: 13px;
   color: var(--text-dim);
+}
+
+/* ── Points Modal ── */
+.current-points-display {
+  font-size: 28px;
+  font-weight: 700;
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: 4px 0;
+}
+
+.points-modal-error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: rgba(255, 107, 107, 0.1);
+  border: 1px solid rgba(255, 107, 107, 0.2);
+  color: #ff6b6b;
+  margin-top: 4px;
 }
 
 /* ── Mobile ── */

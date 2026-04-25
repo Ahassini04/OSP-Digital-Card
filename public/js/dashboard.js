@@ -60,9 +60,24 @@ document.addEventListener("visibilitychange", () => {
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
     tab.classList.add("active");
-    document.getElementById("panel-" + tab.dataset.panel).classList.add("active");
+
+    const currentPanel = document.querySelector(".panel.active");
+    const nextPanel = document.getElementById("panel-" + tab.dataset.panel);
+    if (currentPanel === nextPanel) return;
+
+    if (currentPanel) {
+      currentPanel.classList.add("panel-exit");
+      currentPanel.classList.remove("active");
+    }
+    nextPanel.classList.add("active", "panel-enter");
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (currentPanel) currentPanel.classList.remove("panel-exit");
+        nextPanel.classList.remove("panel-enter");
+      });
+    });
   });
 });
 
@@ -143,6 +158,9 @@ function renderMembers(members) {
         <td>
           ${m.voided ? "" : `
           <div class="actions-cell">
+            <button class="btn-icon" title="Edit Points" onclick='openPointsModal("${m.id}", ${JSON.stringify(esc(m.name))}, ${m.points_balance})'>
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M6 12h12"/></svg>
+            </button>
             <button class="btn-icon" title="Edit" onclick='openEditModal("${m.id}", ${JSON.stringify(esc(m.name))}, ${JSON.stringify(esc(m.email || ""))})'>
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
@@ -204,6 +222,86 @@ async function saveMember(id) {
     loadMembers();
   } catch {
     showToast("Failed to update member", "error");
+  }
+}
+
+// ── Points Modal ──
+
+function openPointsModal(id, name, currentPoints) {
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  overlay.id = "modal-overlay";
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>Edit Points</h3>
+      <p style="color: var(--text-dim); font-size: 14px; margin-bottom: 16px;">
+        Adjust points for <strong style="color: var(--text);">${name}</strong>
+      </p>
+      <div class="dashboard-form">
+        <div class="form-group">
+          <label>Current Balance</label>
+          <div class="current-points-display">${currentPoints}</div>
+        </div>
+        <div class="form-group">
+          <label>New Balance</label>
+          <input type="number" class="form-input" id="edit-points" min="0" value="${currentPoints}" placeholder="Enter new points balance">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" class="form-input" id="edit-points-password" placeholder="Enter password to confirm">
+        </div>
+        <div id="points-modal-error" class="points-modal-error" style="display:none;"></div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-save" onclick="savePoints('${id}')">Update Points</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeModal();
+  });
+  document.getElementById("edit-points").focus();
+}
+
+async function savePoints(id) {
+  const points = document.getElementById("edit-points").value;
+  const password = document.getElementById("edit-points-password").value;
+  const errorEl = document.getElementById("points-modal-error");
+
+  if (!password) {
+    errorEl.textContent = "Password is required";
+    errorEl.style.display = "block";
+    return;
+  }
+
+  const saveBtn = document.querySelector("#modal-overlay .btn-save");
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Updating...";
+
+  try {
+    const res = await apiFetch("/admin/api/members/" + id + "/set-points", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ points, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errorEl.textContent = data.error;
+      errorEl.style.display = "block";
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Update Points";
+      return;
+    }
+    closeModal();
+    const diff = data.diff;
+    const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+    showToast(`Points updated for ${data.memberName} (${diffStr})`, "success");
+    loadMembers();
+  } catch {
+    showToast("Failed to update points", "error");
+    closeModal();
   }
 }
 
