@@ -93,7 +93,58 @@ router.get("/api/members", requireAuth, async (req: Request, res: Response) => {
 
   const { data: members, error } = await query;
   if (error) throw error;
-  res.json(members);
+
+  // Check which members have active wallet registrations
+  const memberIds = (members || []).map((m: any) => m.id);
+  let walletSet = new Set<string>();
+
+  if (memberIds.length > 0) {
+    const { data: passes } = await supabase
+      .from("passes")
+      .select("customer_id, serial_number")
+      .in("customer_id", memberIds);
+
+    if (passes && passes.length > 0) {
+      const serialNumbers = passes.map((p: any) => p.serial_number);
+      const { data: regs } = await supabase
+        .from("registrations")
+        .select("serial_number")
+        .in("serial_number", serialNumbers);
+
+      const activeSerials = new Set((regs || []).map((r: any) => r.serial_number));
+      passes.forEach((p: any) => {
+        if (activeSerials.has(p.serial_number)) {
+          walletSet.add(p.customer_id);
+        }
+      });
+    }
+  }
+
+  const enriched = (members || []).map((m: any) => ({
+    ...m,
+    has_wallet: walletSet.has(m.id),
+  }));
+
+  res.json(enriched);
+});
+
+// Stats for dashboard charts
+router.get("/api/stats", requireAuth, async (_req: Request, res: Response) => {
+  const supabase = getSupabase();
+
+  // All members (including deactivated for stats)
+  const { data: members } = await supabase
+    .from("customers")
+    .select("id, name, points_balance, total_points_earned, total_points_redeemed, voided, created_at, last_scan")
+    .order("created_at", { ascending: true });
+
+  // All point events
+  const { data: events } = await supabase
+    .from("point_events")
+    .select("event_type, points, created_at, customer_id")
+    .order("created_at", { ascending: true });
+
+  res.json({ members: members || [], events: events || [] });
 });
 
 // Create member
@@ -286,8 +337,62 @@ router.delete(
       .update({ last_updated: new Date().toISOString() })
       .eq("customer_id", id);
 
+    // Log deactivation event
+    await supabase.from("point_events").insert({
+      customer_id: id,
+      event_type: "deactivate",
+      points: 0,
+    });
+
     pushUpdateToCustomer(id).catch((e: any) =>
       console.error("APNs deactivation push failed:", e)
+    );
+
+    res.json({ success: true });
+  }
+);
+
+// Reactivate member
+router.post(
+  "/api/members/:id/reactivate",
+  requireAuth,
+  async (req: Request, res: Response) => {
+    const supabase = getSupabase();
+    const id = req.params.id as string;
+
+    const { data: customer } = await supabase
+      .from("customers")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!customer) {
+      return res.status(404).json({ error: "Member not found" });
+    }
+
+    if (!customer.voided) {
+      return res.status(400).json({ error: "Member is already active" });
+    }
+
+    await supabase
+      .from("customers")
+      .update({ voided: false, updated_at: new Date().toISOString() })
+      .eq("id", id);
+
+    // Update pass so devices fetch the reactivated version
+    await supabase
+      .from("passes")
+      .update({ last_updated: new Date().toISOString() })
+      .eq("customer_id", id);
+
+    await supabase.from("point_events").insert({
+      customer_id: id,
+      event_type: "reactivate",
+      points: 0,
+    });
+
+    pushUpdateToCustomer(id).catch((e: any) =>
+      console.error("APNs reactivation push failed:", e)
     );
 
     res.json({ success: true });
