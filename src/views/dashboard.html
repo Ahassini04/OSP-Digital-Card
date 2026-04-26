@@ -24,7 +24,7 @@
     <div class="stats">
       <div class="stat-card">
         <div class="stat-value" id="stat-members">0</div>
-        <div class="stat-label">Total Members</div>
+        <div class="stat-label">Total Active Members</div>
       </div>
       <div class="stat-card">
         <div class="stat-value" id="stat-points-earned">0</div>
@@ -44,6 +44,7 @@
     <div class="tabs">
       <div class="tab active" data-panel="members">Members</div>
       <div class="tab" data-panel="scanner">QR Scanner</div>
+      <div class="tab" data-panel="stats">Stats</div>
       <div class="tab" data-panel="invite">Invite</div>
     </div>
 
@@ -96,6 +97,34 @@
       </div>
     </div>
 
+    <!-- Stats Panel -->
+    <div class="panel" id="panel-stats">
+      <div class="stats-grid">
+        <div class="card stats-card">
+          <div class="card-header"><span>Member Growth</span></div>
+          <div class="chart-container"><canvas id="chart-growth"></canvas></div>
+        </div>
+        <div class="card stats-card">
+          <div class="card-header"><span>Points Overview</span></div>
+          <div class="chart-container"><canvas id="chart-points"></canvas></div>
+        </div>
+        <div class="card stats-card">
+          <div class="card-header"><span>Points Activity</span></div>
+          <div class="chart-container"><canvas id="chart-activity"></canvas></div>
+        </div>
+        <div class="card stats-card">
+          <div class="card-header"><span>Top Members</span></div>
+          <div class="chart-container"><canvas id="chart-top-members"></canvas></div>
+        </div>
+      </div>
+      <div class="stats-grid stats-grid-single">
+        <div class="card stats-card">
+          <div class="card-header"><span>Recent Activity</span></div>
+          <div class="activity-feed" id="activity-feed"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- Invite Panel -->
     <div class="panel" id="panel-invite">
       <div class="card">
@@ -112,6 +141,7 @@
   </div>
 
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="/js/dashboard.js"></script>
 </body>
 </html>

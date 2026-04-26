@@ -75,6 +75,13 @@ document.querySelectorAll(".tab").forEach((tab) => {
     tab.classList.add("active");
     document.getElementById("panel-" + tab.dataset.panel).classList.add("active");
     moveTabIndicator(tab);
+    // Stop scanner when leaving scanner tab
+    if (scanner) {
+      scanner.stop().then(() => { scanner = null; });
+      const btn = document.getElementById("btn-scan");
+      if (btn) btn.textContent = "Start Scanner";
+    }
+    if (tab.dataset.panel === "stats") loadStats();
   });
 });
 
@@ -84,33 +91,33 @@ moveTabIndicator(document.querySelector(".tab.active"));
 // ── Members ──
 
 async function loadMembers() {
-  const url = currentFilter === "deactivated" ? "/admin/api/members?voided=1" : "/admin/api/members";
   const tbody = document.getElementById("members-table");
   tbody.innerHTML = `<tr><td colspan="8" class="loading-cell"><div class="spinner"></div></td></tr>`;
   try {
-    const res = await apiFetch(url);
-    var raw = await res.json();
+    // Always fetch all members for stat cards
+    const [activeRes, allRes] = await Promise.all([
+      apiFetch("/admin/api/members"),
+      apiFetch("/admin/api/members?voided=1"),
+    ]);
+    var activeMembers = await activeRes.json();
+    var voidedMembers = (await allRes.json()).filter((m) => m.voided);
+    var everyone = [...activeMembers, ...voidedMembers];
   } catch {
     tbody.innerHTML = "";
     return;
   }
 
-  // Filter based on current view
-  if (currentFilter === "deactivated") {
-    allMembers = raw.filter((m) => m.voided);
-  } else {
-    allMembers = raw.filter((m) => !m.voided);
-  }
+  allMembers = currentFilter === "deactivated" ? voidedMembers : activeMembers;
 
-  const active = raw.filter((m) => !m.voided);
+  const active = activeMembers.filter((m) => !m.voided);
   document.getElementById("stat-members").textContent = active.length;
-  document.getElementById("stat-points-earned").textContent = active.reduce(
+  document.getElementById("stat-points-earned").textContent = everyone.reduce(
     (s, m) => s + m.total_points_earned, 0
   );
   document.getElementById("stat-points-active").textContent = active.reduce(
     (s, m) => s + m.points_balance, 0
   );
-  document.getElementById("stat-points-redeemed").textContent = active.reduce(
+  document.getElementById("stat-points-redeemed").textContent = everyone.reduce(
     (s, m) => s + m.total_points_redeemed, 0
   );
 
@@ -161,12 +168,13 @@ function renderMembers(members) {
   const tbody = document.getElementById("members-table");
   tbody.innerHTML = members
     .map((m) => {
-      const rowClass = m.voided ? "voided-row" : "";
+      const rowClass = m.voided ? "voided-row" : (!m.has_wallet ? "pending-row" : "");
       return `
       <tr class="${rowClass}">
         <td>
           ${esc(m.name)}
           ${m.voided ? '<span class="voided-badge">Deactivated</span>' : ""}
+          ${!m.voided && !m.has_wallet ? '<span class="pending-trigger"><span class="pending-icon">i</span><span class="pending-tooltip">This member has been reactivated but hasn\'t downloaded their wallet yet. They need to visit the join page and enter their email to re-download.</span></span>' : ""}
         </td>
         <td>${esc(m.email || m.phone || "\u2014")}</td>
         <td><span class="points-value">${m.points_balance}</span></td>
@@ -175,7 +183,13 @@ function renderMembers(members) {
         <td>${m.created_at ? new Date(m.created_at).toLocaleDateString() : "\u2014"}</td>
         <td>${m.last_scan ? timeAgo(new Date(m.last_scan)) : "Never"}</td>
         <td>
-          ${m.voided ? "" : `
+          ${m.voided ? `
+          <div class="actions-cell">
+            <button class="btn-icon reactivate" title="Reactivate" onclick='reactivateMember("${m.id}", ${JSON.stringify(esc(m.name))})'>
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            </button>
+          </div>
+          ` : `
           <div class="actions-cell">
             <button class="btn-icon" title="Edit Points" onclick='openPointsModal("${m.id}", ${JSON.stringify(esc(m.name))}, ${m.points_balance})'>
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M6 12h12"/></svg>
@@ -408,6 +422,44 @@ async function deleteMember(id) {
   }
 }
 
+function reactivateMember(id, name) {
+  const overlay = document.createElement("div");
+  overlay.className = "modal-overlay";
+  overlay.id = "modal-overlay";
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>Reactivate Member</h3>
+      <p style="color: var(--text-dim); font-size: 14px; margin-bottom: 8px;">
+        Reactivate <strong style="color: var(--text);">${name}</strong>?
+      </p>
+      <p style="color: var(--text-dim); font-size: 13px;">Their wallet pass will be restored. If they deleted the pass from their phone, they will need to re-download it by logging in with their email.</p>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="btn-save" onclick="confirmReactivate('${id}')">Reactivate</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeModal();
+  });
+}
+
+async function confirmReactivate(id) {
+  try {
+    const res = await apiFetch("/admin/api/members/" + id + "/reactivate", { method: "POST" });
+    if (!res.ok) {
+      const d = await res.json();
+      return showToast(d.error, "error");
+    }
+    closeModal();
+    showToast("Member reactivated", "success");
+    loadMembers();
+  } catch {
+    showToast("Failed to reactivate member", "error");
+  }
+}
+
 function closeModal() {
   const m = document.getElementById("modal-overlay");
   if (m) m.remove();
@@ -482,6 +534,14 @@ function startScanner() {
                   Redeem Points
                 </button>
               </div>
+            `;
+          } else if (res.status === 410) {
+            resultEl.className = "scan-result deactivated";
+            resultEl.style.display = "block";
+            resultEl.innerHTML = `
+              <h3>Wallet Deactivated</h3>
+              <p>This member's loyalty card has been deactivated.</p>
+              <p style="margin-top:8px; font-size:12px;">To reactivate, go to <strong>Members → Deactivated</strong> and click the reactivate button. If the member deleted the pass from their phone, they will need to re-download it by logging in with their email.</p>
             `;
           } else {
             resultEl.className = "scan-result error";
@@ -609,6 +669,360 @@ async function doRedeemPoints() {
     resultEl.innerHTML = `<h3>Error</h3><p>Could not redeem points</p>`;
   }
   loadMembers();
+}
+
+// ── Stats Charts ──
+
+let statsCharts = {};
+let statsLoaded = false;
+
+const chartColors = {
+  teal: "rgba(48, 200, 208, 1)",
+  tealFade: "rgba(48, 200, 208, 0.15)",
+  blue: "rgba(26, 120, 160, 1)",
+  blueFade: "rgba(26, 120, 160, 0.15)",
+  yellow: "rgba(241, 196, 15, 1)",
+  yellowFade: "rgba(241, 196, 15, 0.15)",
+  purple: "rgba(167, 139, 250, 1)",
+  purpleFade: "rgba(167, 139, 250, 0.15)",
+  green: "rgba(52, 211, 153, 1)",
+  greenFade: "rgba(52, 211, 153, 0.15)",
+  red: "rgba(255, 107, 107, 1)",
+  redFade: "rgba(255, 107, 107, 0.15)",
+  grid: "rgba(255, 255, 255, 0.06)",
+  textDim: "rgba(255, 255, 255, 0.45)",
+};
+
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      labels: { color: chartColors.textDim, font: { size: 11 }, boxWidth: 12, padding: 16 }
+    },
+    tooltip: {
+      backgroundColor: "#1a2a44",
+      borderColor: "rgba(255, 255, 255, 0.08)",
+      borderWidth: 1,
+      titleColor: "#e8edf4",
+      bodyColor: "rgba(255, 255, 255, 0.7)",
+      padding: 10,
+      cornerRadius: 10,
+      titleFont: { size: 13, weight: "600" },
+      bodyFont: { size: 12 },
+    }
+  },
+  scales: {
+    x: {
+      ticks: { color: chartColors.textDim, font: { size: 11 } },
+      grid: { color: chartColors.grid },
+      border: { color: chartColors.grid }
+    },
+    y: {
+      ticks: { color: chartColors.textDim, font: { size: 11 } },
+      grid: { color: chartColors.grid },
+      border: { color: chartColors.grid },
+      beginAtZero: true
+    }
+  }
+};
+
+function destroyCharts() {
+  Object.values(statsCharts).forEach(c => c.destroy());
+  statsCharts = {};
+}
+
+function getMonthLabel(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+}
+
+function getDayLabel(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+async function loadStats() {
+  try {
+    const res = await apiFetch("/admin/api/stats");
+    const { members, events } = await res.json();
+
+    if (!members.length && !events.length) {
+      document.querySelector("#panel-stats .stats-grid").innerHTML =
+        '<div class="card stats-card" style="grid-column:1/-1"><div class="stats-empty">No data yet. Add members and start earning points to see stats.</div></div>';
+      return;
+    }
+
+    destroyCharts();
+    renderGrowthChart(members);
+    renderPointsOverview(members);
+    renderActivityChart(events);
+    renderTopMembers(members);
+    renderActivityFeed(members, events);
+    statsLoaded = true;
+  } catch (e) {
+    console.error("Stats load error:", e);
+  }
+}
+
+function renderGrowthChart(members) {
+  // Group members by month they joined
+  const byMonth = {};
+  members.forEach(m => {
+    const label = getMonthLabel(m.created_at);
+    byMonth[label] = (byMonth[label] || 0) + 1;
+  });
+
+  const labels = Object.keys(byMonth);
+  const counts = Object.values(byMonth);
+
+  // Cumulative total
+  const cumulative = [];
+  counts.reduce((sum, val, i) => { cumulative[i] = sum + val; return cumulative[i]; }, 0);
+
+  statsCharts.growth = new Chart(document.getElementById("chart-growth"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Total Members",
+        data: cumulative,
+        borderColor: chartColors.teal,
+        backgroundColor: chartColors.tealFade,
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: chartColors.teal,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: {
+        ...chartDefaults.plugins,
+        legend: { display: false }
+      }
+    }
+  });
+}
+
+function renderPointsOverview(members) {
+  const totalRedeemed = members.reduce((s, m) => s + m.total_points_redeemed, 0);
+  const totalActive = members.reduce((s, m) => s + m.points_balance, 0);
+
+  statsCharts.points = new Chart(document.getElementById("chart-points"), {
+    type: "doughnut",
+    data: {
+      labels: ["Active Points", "Redeemed Points"],
+      datasets: [{
+        data: [totalActive, totalRedeemed],
+        backgroundColor: [chartColors.teal, chartColors.yellow],
+        borderColor: ["rgba(48, 200, 208, 0.3)", "rgba(241, 196, 15, 0.3)"],
+        borderWidth: 2,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "65%",
+      plugins: {
+        ...chartDefaults.plugins,
+        legend: {
+          position: "bottom",
+          labels: { color: chartColors.textDim, font: { size: 12 }, padding: 20, boxWidth: 12 }
+        },
+        tooltip: chartDefaults.plugins.tooltip
+      }
+    }
+  });
+}
+
+function renderActivityChart(events) {
+  // Group events by day for last 30 days
+  const now = new Date();
+  const days = {};
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    days[d.toISOString().slice(0, 10)] = { earned: 0, redeemed: 0 };
+  }
+
+  events.forEach(e => {
+    const day = e.created_at.slice(0, 10);
+    if (days[day]) {
+      if (e.event_type === "earn" || e.event_type === "admin_adjust_add") {
+        days[day].earned += e.points;
+      } else {
+        days[day].redeemed += e.points;
+      }
+    }
+  });
+
+  const labels = Object.keys(days).map(d => getDayLabel(d));
+  const earned = Object.values(days).map(d => d.earned);
+  const redeemed = Object.values(days).map(d => d.redeemed);
+
+  statsCharts.activity = new Chart(document.getElementById("chart-activity"), {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [
+        {
+          label: "Earned",
+          data: earned,
+          backgroundColor: chartColors.tealFade,
+          borderColor: chartColors.teal,
+          borderWidth: 1,
+          borderRadius: 4,
+        },
+        {
+          label: "Redeemed",
+          data: redeemed,
+          backgroundColor: chartColors.yellowFade,
+          borderColor: chartColors.yellow,
+          borderWidth: 1,
+          borderRadius: 4,
+        }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      scales: {
+        ...chartDefaults.scales,
+        x: {
+          ...chartDefaults.scales.x,
+          ticks: {
+            ...chartDefaults.scales.x.ticks,
+            maxTicksLimit: 10,
+            maxRotation: 0
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderTopMembers(members) {
+  const sorted = [...members].sort((a, b) => b.total_points_earned - a.total_points_earned).slice(0, 5);
+  const labelColors = sorted.map(m => m.voided ? "#ff6b6b" : chartColors.textDim);
+
+  statsCharts.topMembers = new Chart(document.getElementById("chart-top-members"), {
+    type: "bar",
+    data: {
+      labels: sorted.map(m => m.name.split(" ")[0]),
+      datasets: [
+        {
+          label: "Earned",
+          data: sorted.map(m => m.total_points_earned),
+          backgroundColor: chartColors.tealFade,
+          borderColor: chartColors.teal,
+          borderWidth: 1,
+          borderRadius: 4,
+        },
+        {
+          label: "Redeemed",
+          data: sorted.map(m => m.total_points_redeemed),
+          backgroundColor: chartColors.yellowFade,
+          borderColor: chartColors.yellow,
+          borderWidth: 1,
+          borderRadius: 4,
+        }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      indexAxis: "y",
+      scales: {
+        x: {
+          ...chartDefaults.scales.x,
+          beginAtZero: true
+        },
+        y: {
+          ...chartDefaults.scales.y,
+          grid: { display: false },
+          ticks: {
+            color: labelColors,
+            font: { size: 11 }
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderActivityFeed(members, events) {
+  const feed = document.getElementById("activity-feed");
+
+  // Build member lookup
+  const memberMap = {};
+  members.forEach(m => { memberMap[m.id] = m; });
+
+  function memberLabel(id) {
+    const m = memberMap[id];
+    if (!m) return '<strong>Unknown</strong>';
+    const name = esc(m.name);
+    if (m.voided) return `<strong class="deactivated-name">${name}</strong>`;
+    return `<strong>${name}</strong>`;
+  }
+
+  // Combine join events and point events into a single timeline
+  const items = [];
+
+  members.forEach(m => {
+    const label = m.voided
+      ? `<strong class="deactivated-name">${esc(m.name)}</strong>`
+      : `<strong>${esc(m.name)}</strong>`;
+    items.push({
+      type: "join",
+      text: `${label} joined the loyalty program`,
+      time: new Date(m.created_at),
+    });
+  });
+
+  events.forEach(e => {
+    const name = memberLabel(e.customer_id);
+    let type, text;
+    if (e.event_type === "earn") {
+      type = "earn";
+      text = `${name} earned <strong>+${e.points}</strong> points`;
+    } else if (e.event_type === "redeem") {
+      type = "redeem";
+      text = `${name} redeemed <strong>${e.points}</strong> points`;
+    } else if (e.event_type === "admin_adjust_add") {
+      type = "adjust";
+      text = `${name} — admin added <strong>+${e.points}</strong> points`;
+    } else if (e.event_type === "admin_adjust_subtract") {
+      type = "adjust";
+      text = `${name} — admin removed <strong>${e.points}</strong> points`;
+    } else if (e.event_type === "deactivate") {
+      type = "deactivate";
+      text = `${name} was deactivated`;
+    } else if (e.event_type === "reactivate") {
+      type = "join";
+      text = `${name} was reactivated`;
+    } else {
+      type = "adjust";
+      text = `${name} — <strong>${e.points}</strong> points adjusted`;
+    }
+    items.push({ type, text, time: new Date(e.created_at) });
+  });
+
+  items.sort((a, b) => b.time - a.time);
+
+  if (!items.length) {
+    feed.innerHTML = '<div class="stats-empty">No activity yet.</div>';
+    return;
+  }
+
+  feed.innerHTML = items.slice(0, 30).map(item => `
+    <div class="activity-item">
+      <div class="activity-dot ${item.type}"></div>
+      <div class="activity-text">${item.text}</div>
+      <div class="activity-time">${timeAgo(item.time)}</div>
+    </div>
+  `).join("");
 }
 
 // ── Invite QR Code ──
