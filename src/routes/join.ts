@@ -55,45 +55,11 @@ router.post("/api/join", async (req: Request, res: Response) => {
     .maybeSingle();
 
   if (existing) {
-    // If the member was voided (deleted by admin), reset and re-activate them
+    // If the member was voided, check if admin has reactivated them
     if (existing.voided) {
-      await supabase
-        .from("customers")
-        .update({
-          voided: false,
-          name: name.trim(),
-          points_balance: 0,
-          total_points_earned: 0,
-          total_points_redeemed: 0,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", existing.id);
-
-      // Clean up old pass and registration data
-      const { data: oldPasses } = await supabase
-        .from("passes")
-        .select("serial_number")
-        .eq("customer_id", existing.id);
-
-      if (oldPasses && oldPasses.length > 0) {
-        const serialNumbers = oldPasses.map((p) => p.serial_number);
-        await supabase
-          .from("registrations")
-          .delete()
-          .in("serial_number", serialNumbers);
-      }
-
-      await supabase
-        .from("point_events")
-        .delete()
-        .eq("customer_id", existing.id);
-
-      await supabase
-        .from("passes")
-        .delete()
-        .eq("customer_id", existing.id);
-
-      return res.json({ id: existing.id });
+      return res.status(403).json({
+        error: "Your account has been deactivated. Please contact the OSP team to help reactivate your account."
+      });
     }
 
     // Check if they have an active wallet (device registrations)
@@ -144,6 +110,22 @@ router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
   const customerId = req.params.id as string;
 
   try {
+    // Block pass download if member is deactivated
+    const supabase = getSupabase();
+    const { data: customer } = await supabase
+      .from("customers")
+      .select("voided")
+      .eq("id", customerId)
+      .maybeSingle();
+
+    if (!customer) {
+      return res.status(404).send("Member not found.");
+    }
+
+    if (customer.voided) {
+      return res.status(403).send("Your account has been deactivated. Please contact the OSP team to help reactivate your account.");
+    }
+
     const { buffer } = await createPass(customerId);
     res.set({
       "Content-Type": "application/vnd.apple.pkpass",
