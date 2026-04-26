@@ -99,9 +99,13 @@
 
     <!-- Stats Panel -->
     <div class="panel" id="panel-stats">
+      <div class="stats-loader" id="stats-loader">
+        <div class="spinner"></div>
+        <span class="stats-loader-text">Loading stats…</span>
+      </div>
       <div class="stats-grid">
         <div class="card stats-card">
-          <div class="card-header"><span>Member Growth</span></div>
+          <div class="card-header"><span>Total Members Growth</span></div>
           <div class="chart-container"><canvas id="chart-growth"></canvas></div>
         </div>
         <div class="card stats-card">

@@ -172,7 +172,7 @@ function renderMembers(members) {
       return `
       <tr class="${rowClass}">
         <td>
-          ${esc(m.name)}
+          ${!m.voided && !m.has_wallet ? `<span class="pending-name">${esc(m.name)}</span>` : esc(m.name)}
           ${m.voided ? '<span class="voided-badge">Deactivated</span>' : ""}
           ${!m.voided && !m.has_wallet ? '<span class="pending-trigger"><span class="pending-icon">i</span><span class="pending-tooltip">This member has been reactivated but hasn\'t downloaded their wallet yet. They need to visit the join page and enter their email to re-download.</span></span>' : ""}
         </td>
@@ -719,7 +719,7 @@ const chartDefaults = {
       border: { color: chartColors.grid }
     },
     y: {
-      ticks: { color: chartColors.textDim, font: { size: 11 } },
+      ticks: { color: chartColors.textDim, font: { size: 11 }, precision: 0 },
       grid: { color: chartColors.grid },
       border: { color: chartColors.grid },
       beginAtZero: true
@@ -734,7 +734,7 @@ function destroyCharts() {
 
 function getMonthLabel(dateStr) {
   const d = new Date(dateStr);
-  return d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
+  return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 }
 
 function getDayLabel(dateStr) {
@@ -743,6 +743,12 @@ function getDayLabel(dateStr) {
 }
 
 async function loadStats() {
+  const grids = document.querySelectorAll("#panel-stats .stats-grid");
+  if (!statsLoaded) {
+    grids.forEach(g => g.style.opacity = "0");
+    const loader = document.getElementById("stats-loader");
+    if (loader) loader.style.display = "flex";
+  }
   try {
     const res = await apiFetch("/admin/api/stats");
     const { members, events } = await res.json();
@@ -750,6 +756,9 @@ async function loadStats() {
     if (!members.length && !events.length) {
       document.querySelector("#panel-stats .stats-grid").innerHTML =
         '<div class="card stats-card" style="grid-column:1/-1"><div class="stats-empty">No data yet. Add members and start earning points to see stats.</div></div>';
+      grids.forEach(g => g.style.opacity = "1");
+      const loader = document.getElementById("stats-loader");
+      if (loader) loader.style.display = "none";
       return;
     }
 
@@ -760,25 +769,51 @@ async function loadStats() {
     renderTopMembers(members);
     renderActivityFeed(members, events);
     statsLoaded = true;
+    grids.forEach(g => { g.style.opacity = "1"; g.style.transition = "opacity 0.3s"; });
+    const loader = document.getElementById("stats-loader");
+    if (loader) loader.style.display = "none";
   } catch (e) {
     console.error("Stats load error:", e);
+    grids.forEach(g => g.style.opacity = "1");
+    const loader = document.getElementById("stats-loader");
+    if (loader) loader.style.display = "none";
   }
 }
 
 function renderGrowthChart(members) {
-  // Group members by month they joined
-  const byMonth = {};
+  // Build last 12 months as fixed x-axis
+  const now = new Date();
+  const last12 = [];
+  for (let i = 11; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    last12.push({ key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleDateString("en-US", { month: "short" }) });
+  }
+
+  // Count members who joined before or during each month
+  const membersByMonth = {};
   members.forEach(m => {
-    const label = getMonthLabel(m.created_at);
-    byMonth[label] = (byMonth[label] || 0) + 1;
+    const d = new Date(m.created_at);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    membersByMonth[key] = (membersByMonth[key] || 0) + 1;
   });
 
-  const labels = Object.keys(byMonth);
-  const counts = Object.values(byMonth);
+  // Count members who joined before the 12-month window
+  const windowStart = last12[0].key;
+  let priorCount = 0;
+  members.forEach(m => {
+    const d = new Date(m.created_at);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    if (key < windowStart) priorCount++;
+  });
 
-  // Cumulative total
+  // Build cumulative totals across the 12 months
+  const labels = last12.map(m => m.label);
   const cumulative = [];
-  counts.reduce((sum, val, i) => { cumulative[i] = sum + val; return cumulative[i]; }, 0);
+  let running = priorCount;
+  last12.forEach((m, i) => {
+    running += membersByMonth[m.key] || 0;
+    cumulative[i] = running;
+  });
 
   statsCharts.growth = new Chart(document.getElementById("chart-growth"), {
     type: "line",

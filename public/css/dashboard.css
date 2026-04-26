@@ -245,8 +245,20 @@ tr:hover td {
   opacity: 0.45;
 }
 
+.pending-row td:first-child {
+  opacity: 1;
+}
+
+.pending-row td:first-child .pending-name {
+  opacity: 0.45;
+}
+
 .pending-row td:last-child {
   opacity: 1;
+}
+
+.pending-row:hover td {
+  background: transparent;
 }
 
 .pending-trigger {
@@ -1105,6 +1117,20 @@ tr:hover td {
 }
 
 /* ── Stats Panel ── */
+.stats-loader {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 80px 0;
+}
+
+.stats-loader-text {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
