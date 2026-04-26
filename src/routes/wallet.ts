@@ -97,6 +97,30 @@ router.delete(
       .eq("device_library_id", deviceLibraryId)
       .eq("serial_number", serialNumber);
 
+    // Check if this was the last device for this pass
+    const { count } = await supabase
+      .from("registrations")
+      .select("*", { count: "exact", head: true })
+      .eq("serial_number", serialNumber);
+
+    if (!count || count === 0) {
+      // No more devices — mark member as deactivated (wallet removed)
+      await supabase
+        .from("customers")
+        .update({ voided: true, updated_at: new Date().toISOString() })
+        .eq("id", pass.customer_id);
+
+      await supabase.from("point_events").insert({
+        customer_id: pass.customer_id,
+        event_type: "deactivate",
+        points: 0,
+      }).then(({ error }) => {
+        if (error) console.error("Failed to log deactivate event:", error.message);
+      });
+
+      console.log(`Pass ${serialNumber.substring(0, 8)}... has no devices — member deactivated`);
+    }
+
     console.log(`Device ${deviceLibraryId.substring(0, 8)}... unregistered from pass ${serialNumber.substring(0, 8)}...`);
     res.sendStatus(200);
   }
