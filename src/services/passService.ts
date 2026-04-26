@@ -91,7 +91,7 @@ export async function createPass(customerId: string): Promise<PassResult> {
     pass.backFields.push({
       key: "info",
       label: "Card Deactivated",
-      value: "This loyalty card has been deactivated. Please register again at the join page to get a new card.",
+      value: "This loyalty card has been deactivated. Please contact the OSP team to reactivate your account.",
     });
   } else {
     pass.headerFields.push({
