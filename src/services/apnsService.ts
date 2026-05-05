@@ -33,11 +33,16 @@ export async function pushUpdateToCustomer(customerId: string): Promise<void> {
     return;
   }
 
-  // Mark passes as updated
-  await supabase
+  // Mark passes as updated — use customer_id (simpler eq) instead of serial_number IN (...)
+  const { error: updateErr } = await supabase
     .from("passes")
     .update({ last_updated: new Date().toISOString() })
-    .in("serial_number", serialNumbers);
+    .eq("customer_id", customerId);
+
+  if (updateErr) {
+    console.error(`Failed to stamp last_updated for customer ${customerId}:`, updateErr.message);
+    return;
+  }
 
   // Deduplicate push tokens
   const uniqueTokens = [...new Set(registrations.map((r) => r.push_token))];
@@ -144,8 +149,7 @@ async function sendPushToTokens(uniqueTokens: string[]): Promise<number> {
           ":method": "POST",
           ":path": `/3/device/${token}`,
           "apns-topic": PASS_TYPE_ID,
-          "apns-push-type": "background",
-          "apns-priority": "5",
+          "apns-priority": "10",
         });
 
         req.setEncoding("utf8");

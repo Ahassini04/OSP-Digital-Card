@@ -158,7 +158,7 @@ router.get(
         .from("passes")
         .select("serial_number")
         .in("serial_number", serialNumbers)
-        .gt("last_updated", passesUpdatedSince);
+        .gte("last_updated", passesUpdatedSince);
 
       filteredSerials = updatedPasses?.map((p) => p.serial_number) || [];
     } else {
