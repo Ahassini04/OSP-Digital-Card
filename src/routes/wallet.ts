@@ -131,65 +131,57 @@ router.get(
   "/v1/devices/:deviceLibraryId/registrations/:passTypeId",
   async (req: Request, res: Response) => {
     const { deviceLibraryId, passTypeId } = req.params as Record<string, string>;
-    // Apple Wallet sends `+` in the timezone offset unencoded (e.g.
-    // `2026-05-05T03:03:26.302+00:00`); Express's query parser decodes that
-    // `+` as a space, which then fails to parse as a timestamp. Restore it.
-    const passesUpdatedSince = (req.query.passesUpdatedSince as string | undefined)
-      ?.replace(/ /g, "+");
+    const rawPassesUpdatedSince = req.query.passesUpdatedSince as string | undefined;
+    // Apple Wallet sends the `+` in the timezone offset unencoded; Express
+    // decodes that `+` as a space. Restore it before timestamp comparison.
+    const passesUpdatedSince = rawPassesUpdatedSince?.replace(/ /g, "+");
+    const devTag = deviceLibraryId.substring(0, 8);
 
     if (passTypeId !== PASS_TYPE_ID) {
+      console.log(`Wallet poll [${devTag}]: 404 (passTypeId mismatch)`);
       return res.sendStatus(404);
     }
 
     const supabase = getSupabase();
 
-    // Get all serial numbers registered for this device
     const { data: regs } = await supabase
       .from("registrations")
       .select("serial_number")
       .eq("device_library_id", deviceLibraryId);
 
     if (!regs || regs.length === 0) {
+      console.log(`Wallet poll [${devTag}]: 204 (no registrations)`);
       return res.sendStatus(204);
     }
 
     const serialNumbers = regs.map((r) => r.serial_number);
 
-    // If passesUpdatedSince is set, filter by passes updated after that time
     let filteredSerials: string[];
     if (passesUpdatedSince) {
       const { data: updatedPasses } = await supabase
         .from("passes")
         .select("serial_number")
         .in("serial_number", serialNumbers)
-        .gte("last_updated", passesUpdatedSince);
-
+        .gt("last_updated", passesUpdatedSince);
       filteredSerials = updatedPasses?.map((p) => p.serial_number) || [];
     } else {
       filteredSerials = serialNumbers;
     }
 
     if (filteredSerials.length === 0) {
+      console.log(
+        `Wallet poll [${devTag}]: 204 (since=${passesUpdatedSince ?? "none"}, raw=${rawPassesUpdatedSince ?? "none"}, regs=${serialNumbers.length}, matched=0)`
+      );
       return res.sendStatus(204);
     }
 
-    // Return the actual max last_updated from the passes rather than the current
-    // clock time. Using wall-clock time causes the stored tag to drift ahead of
-    // any last_updated set by a push that the wallet didn't immediately process
-    // (e.g. a design push followed by a points poll), hiding future updates.
-    const { data: latestPass } = await supabase
-      .from("passes")
-      .select("last_updated")
-      .in("serial_number", serialNumbers)
-      .order("last_updated", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    // Normalize to ISO `Z` format (no `+` in the timezone) so when Apple
-    // Wallet echoes this back as `passesUpdatedSince`, there's no `+` to be
-    // mis-decoded as a space by the query parser.
-    const lastUpdatedRaw = latestPass?.last_updated || new Date().toISOString();
-    const lastUpdated = new Date(lastUpdatedRaw).toISOString();
+    // Wall-clock UTC `Z` format — matches commit 5b817a2 behavior. The wallet
+    // echoes this back verbatim as `passesUpdatedSince` on the next poll;
+    // using `Z` keeps `+` out of the URL round-trip entirely.
+    const lastUpdated = new Date().toISOString();
+    console.log(
+      `Wallet poll [${devTag}]: 200 since=${passesUpdatedSince ?? "none"} regs=${serialNumbers.length} matched=${filteredSerials.length} lastUpdated=${lastUpdated}`
+    );
     res.json({
       serialNumbers: filteredSerials,
       lastUpdated,

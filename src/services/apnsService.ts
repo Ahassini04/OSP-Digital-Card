@@ -9,15 +9,15 @@ const APNS_HOST = process.env.APNS_HOST || "api.push.apple.com";
 
 export async function pushUpdateToCustomer(customerId: string): Promise<void> {
   const supabase = getSupabase();
+  const tag = `push[${customerId.substring(0, 8)}]`;
 
-  // Find all registrations for this customer's passes
   const { data: passes } = await supabase
     .from("passes")
     .select("serial_number")
     .eq("customer_id", customerId);
 
   if (!passes || passes.length === 0) {
-    console.log(`No passes found for customer ${customerId}`);
+    console.log(`${tag}: skip — no passes for customer`);
     return;
   }
 
@@ -29,23 +29,25 @@ export async function pushUpdateToCustomer(customerId: string): Promise<void> {
     .in("serial_number", serialNumbers);
 
   if (!registrations || registrations.length === 0) {
-    console.log(`No device registrations found for customer ${customerId}`);
+    console.log(`${tag}: skip — no device registrations (passes=${serialNumbers.length})`);
     return;
   }
 
-  // Mark passes as updated — use customer_id (simpler eq) instead of serial_number IN (...)
+  const newLastUpdated = new Date().toISOString();
   const { error: updateErr } = await supabase
     .from("passes")
-    .update({ last_updated: new Date().toISOString() })
+    .update({ last_updated: newLastUpdated })
     .eq("customer_id", customerId);
 
   if (updateErr) {
-    console.error(`Failed to stamp last_updated for customer ${customerId}:`, updateErr.message);
+    console.error(`${tag}: FAIL — last_updated update error:`, updateErr.message);
     return;
   }
 
-  // Deduplicate push tokens
   const uniqueTokens = [...new Set(registrations.map((r) => r.push_token))];
+  console.log(
+    `${tag}: passes=${serialNumbers.length} regs=${registrations.length} tokens=${uniqueTokens.length} last_updated=${newLastUpdated}`
+  );
 
   await sendPushToTokens(uniqueTokens);
 }
