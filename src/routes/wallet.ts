@@ -131,7 +131,11 @@ router.get(
   "/v1/devices/:deviceLibraryId/registrations/:passTypeId",
   async (req: Request, res: Response) => {
     const { deviceLibraryId, passTypeId } = req.params as Record<string, string>;
-    const passesUpdatedSince = req.query.passesUpdatedSince as string | undefined;
+    // Apple Wallet sends `+` in the timezone offset unencoded (e.g.
+    // `2026-05-05T03:03:26.302+00:00`); Express's query parser decodes that
+    // `+` as a space, which then fails to parse as a timestamp. Restore it.
+    const passesUpdatedSince = (req.query.passesUpdatedSince as string | undefined)
+      ?.replace(/ /g, "+");
 
     if (passTypeId !== PASS_TYPE_ID) {
       return res.sendStatus(404);
@@ -181,7 +185,11 @@ router.get(
       .limit(1)
       .maybeSingle();
 
-    const lastUpdated = latestPass?.last_updated || new Date().toISOString();
+    // Normalize to ISO `Z` format (no `+` in the timezone) so when Apple
+    // Wallet echoes this back as `passesUpdatedSince`, there's no `+` to be
+    // mis-decoded as a space by the query parser.
+    const lastUpdatedRaw = latestPass?.last_updated || new Date().toISOString();
+    const lastUpdated = new Date(lastUpdatedRaw).toISOString();
     res.json({
       serialNumbers: filteredSerials,
       lastUpdated,
