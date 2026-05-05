@@ -149,7 +149,8 @@ async function sendPushToTokens(uniqueTokens: string[]): Promise<number> {
           ":method": "POST",
           ":path": `/3/device/${token}`,
           "apns-topic": PASS_TYPE_ID,
-          "apns-priority": "10",
+          "apns-push-type": "background",
+          "apns-priority": "5",
         });
 
         req.setEncoding("utf8");
