@@ -140,15 +140,12 @@ async function sendPushToTokens(uniqueTokens: string[]): Promise<number> {
   const pushPromises = uniqueTokens.map(
     (token) =>
       new Promise<boolean>((resolve) => {
-        // Expire 24 h from now so APNs retries if the device is temporarily offline.
-        const expiry = Math.floor(Date.now() / 1000) + 86400;
         const req = client.request({
           ":method": "POST",
           ":path": `/3/device/${token}`,
           "apns-topic": PASS_TYPE_ID,
           "apns-push-type": "background",
           "apns-priority": "5",
-          "apns-expiration": String(expiry),
         });
 
         req.setEncoding("utf8");
