@@ -212,18 +212,6 @@ router.get(
       return res.sendStatus(401);
     }
 
-    // Honour conditional requests — return 304 when the pass hasn't changed
-    // since the wallet last fetched it. This is required by the PassKit spec
-    // and prevents the wallet from entering a spurious re-download loop.
-    const ifModifiedSince = req.headers["if-modified-since"];
-    if (ifModifiedSince) {
-      const sinceDate = new Date(ifModifiedSince);
-      const lastUpdated = new Date(pass.last_updated);
-      if (lastUpdated <= sinceDate) {
-        return res.sendStatus(304);
-      }
-    }
-
     try {
       const { buffer } = await createPass(pass.customer_id);
       res.set({
