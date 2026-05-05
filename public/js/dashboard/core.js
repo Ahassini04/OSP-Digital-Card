@@ -69,6 +69,40 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+// Position .pending-tooltip / .info-tooltip with position: fixed so they
+// escape clipping by .table-wrap's overflow. Flip below the trigger when
+// there isn't enough room above.
+function positionTooltip(trigger) {
+  const tip = trigger.querySelector(".pending-tooltip, .info-tooltip");
+  if (!tip) return;
+  // Reset so measurement is accurate.
+  tip.style.top = "0px";
+  tip.style.left = "0px";
+  const tRect = trigger.getBoundingClientRect();
+  const tipRect = tip.getBoundingClientRect();
+  const margin = 8;
+  const vw = window.innerWidth;
+
+  let top = tRect.top - tipRect.height - margin;
+  if (top < margin) top = tRect.bottom + margin;
+
+  let left = tRect.left + tRect.width / 2 - tipRect.width / 2;
+  if (left < margin) left = margin;
+  if (left + tipRect.width > vw - margin) left = vw - margin - tipRect.width;
+
+  tip.style.top = top + "px";
+  tip.style.left = left + "px";
+}
+
+document.addEventListener(
+  "mouseover",
+  (e) => {
+    const trigger = e.target.closest(".pending-trigger, .info-trigger");
+    if (trigger) positionTooltip(trigger);
+  },
+  true
+);
+
 // ── Sliding tab indicator ──
 const tabsContainer = document.querySelector(".tabs");
 const tabIndicator = document.createElement("div");
