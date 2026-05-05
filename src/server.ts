@@ -5,7 +5,6 @@ import path from "path";
 import crypto from "crypto";
 import { getSupabase } from "./models/database";
 import customersRouter from "./routes/customers";
-import stampsRouter from "./routes/stamps";
 import adminRouter from "./routes/admin";
 import walletRouter from "./routes/wallet";
 import joinRouter from "./routes/join";
@@ -13,7 +12,7 @@ import joinRouter from "./routes/join";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
 
 app.use(
   session({
@@ -27,9 +26,9 @@ app.use(
 );
 
 app.use(express.static(path.join(process.cwd(), "public")));
+app.use("/assets/pass", express.static(path.join(process.cwd(), "assets/pass")));
 
 app.use("/api/customers", customersRouter);
-app.use("/api/customers", stampsRouter);
 app.use("/admin", adminRouter);
 app.use(walletRouter);
 app.use(joinRouter);

@@ -1,0 +1,100 @@
+"use strict";
+
+// ──────────────────────────────────────────────────────────
+// Core utilities + tab switching, shared by every panel.
+// All other dashboard scripts depend on this, so it loads first.
+// ──────────────────────────────────────────────────────────
+
+// ── Utilities ──
+
+function esc(str) {
+  if (!str) return "";
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function timeAgo(date) {
+  const diff = (Date.now() - date.getTime()) / 1000;
+  if (diff < 60) return "Just now";
+  if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+  if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+  if (diff < 604800) return Math.floor(diff / 86400) + "d ago";
+  return date.toLocaleDateString();
+}
+
+function showToast(message, type = "success") {
+  const container = document.getElementById("toast-container");
+  const toast = document.createElement("div");
+  toast.className = "toast " + type;
+  toast.textContent = message;
+  container.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add("show"));
+  setTimeout(() => {
+    toast.classList.remove("show");
+    setTimeout(() => toast.remove(), 400);
+  }, 4000);
+}
+
+// 401 → bounce to login. Used everywhere instead of bare fetch().
+async function apiFetch(url, options) {
+  const res = await fetch(url, options);
+  if (res.status === 401) {
+    window.location.href = "/admin/login";
+    throw new Error("Session expired");
+  }
+  return res;
+}
+
+function closeModal() {
+  const m = document.getElementById("modal-overlay");
+  if (m) m.remove();
+}
+
+function copyVar(el) {
+  navigator.clipboard.writeText(el.textContent).then(() => {
+    showToast("Copied " + el.textContent, "success");
+  });
+}
+
+async function logout() {
+  await fetch("/admin/api/logout", { method: "POST" });
+  window.location.href = "/admin/login";
+}
+
+// Reload member data when the user comes back to the tab.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    loadMembers();
+  }
+});
+
+// ── Sliding tab indicator ──
+const tabsContainer = document.querySelector(".tabs");
+const tabIndicator = document.createElement("div");
+tabIndicator.className = "tab-indicator";
+tabsContainer.appendChild(tabIndicator);
+
+function moveTabIndicator(tab) {
+  tabIndicator.style.left = tab.offsetLeft + "px";
+  tabIndicator.style.width = tab.offsetWidth + "px";
+}
+
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById("panel-" + tab.dataset.panel).classList.add("active");
+    moveTabIndicator(tab);
+    // Stop scanner when leaving the scanner tab
+    if (typeof scanner !== "undefined" && scanner) {
+      scanner.stop().then(() => { scanner = null; });
+      const btn = document.getElementById("btn-scan");
+      if (btn) btn.textContent = "Start Scanner";
+    }
+    if (tab.dataset.panel === "stats") loadStats();
+  });
+});
+
+moveTabIndicator(document.querySelector(".tab.active"));

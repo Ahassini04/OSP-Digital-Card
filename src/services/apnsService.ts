@@ -42,23 +42,86 @@ export async function pushUpdateToCustomer(customerId: string): Promise<void> {
   // Deduplicate push tokens
   const uniqueTokens = [...new Set(registrations.map((r) => r.push_token))];
 
+  await sendPushToTokens(uniqueTokens);
+}
+
+export async function pushUpdateToAllUsers(): Promise<number> {
+  const supabase = getSupabase();
+
+  // Fetch active customer IDs first, then their passes — avoids a cross-table
+  // filter that can silently return empty results in some Supabase versions.
+  const { data: activeCustomers, error: custErr } = await supabase
+    .from("customers")
+    .select("id")
+    .eq("voided", false);
+
+  if (custErr) {
+    console.error("Error fetching active customers for bulk push:", custErr.message);
+    return 0;
+  }
+
+  if (!activeCustomers || activeCustomers.length === 0) {
+    return 0;
+  }
+
+  const activeCustomerIds = activeCustomers.map((c) => c.id);
+
+  const { data: activePasses, error: passErr } = await supabase
+    .from("passes")
+    .select("serial_number")
+    .in("customer_id", activeCustomerIds);
+
+  if (passErr) {
+    console.error("Error fetching passes for bulk push:", passErr.message);
+    return 0;
+  }
+
+  if (!activePasses || activePasses.length === 0) {
+    return 0;
+  }
+
+  const activeSerials = activePasses.map((p) => p.serial_number);
+
+  const { data: registrations } = await supabase
+    .from("registrations")
+    .select("push_token, serial_number")
+    .in("serial_number", activeSerials);
+
+  if (!registrations || registrations.length === 0) {
+    return 0;
+  }
+
+  // Mark these passes as updated so the wallet's next poll picks up the change.
+  const updateTimestamp = new Date().toISOString();
+  const { error: updateErr } = await supabase
+    .from("passes")
+    .update({ last_updated: updateTimestamp })
+    .in("serial_number", activeSerials);
+
+  if (updateErr) {
+    console.error("Bulk push: failed to update last_updated:", updateErr.message);
+    return 0;
+  }
+
+  const uniqueTokens = [...new Set(registrations.map((r) => r.push_token))];
+  // Returns the count of pushes that APNs actually accepted (status 200), not
+  // the count of tokens we tried — so the dashboard toast reflects reality.
   return sendPushToTokens(uniqueTokens);
 }
 
-async function sendPushToTokens(uniqueTokens: string[]): Promise<void> {
+// Returns the number of pushes that APNs actually accepted (status 200).
+// Failed deliveries (bad token, expired cert, etc.) are logged and excluded.
+async function sendPushToTokens(uniqueTokens: string[]): Promise<number> {
   let cert: Buffer, key: Buffer;
   try {
     cert = loadCert("SIGNER_CERT", path.join(CERTS_DIR, "signerCert.pem"));
     key = loadCert("SIGNER_KEY", path.join(CERTS_DIR, "signerKey.pem"));
   } catch (err) {
     console.error("Missing certificates for APNs push");
-    return;
+    return 0;
   }
 
-  const clientOptions: http2.SecureClientSessionOptions = {
-    cert,
-    key,
-  };
+  const clientOptions: http2.SecureClientSessionOptions = { cert, key };
 
   if (process.env.SIGNER_KEY_PASSPHRASE) {
     clientOptions.passphrase = process.env.SIGNER_KEY_PASSPHRASE;
@@ -69,20 +132,23 @@ async function sendPushToTokens(uniqueTokens: string[]): Promise<void> {
     client = http2.connect(`https://${APNS_HOST}`, clientOptions);
   } catch (err) {
     console.error("Failed to connect to APNs:", err);
-    return;
+    return 0;
   }
 
   client.on("error", (err: Error) => console.error("APNs connection error:", err));
 
   const pushPromises = uniqueTokens.map(
     (token) =>
-      new Promise<void>((resolve) => {
+      new Promise<boolean>((resolve) => {
+        // Expire 24 h from now so APNs retries if the device is temporarily offline.
+        const expiry = Math.floor(Date.now() / 1000) + 86400;
         const req = client.request({
           ":method": "POST",
           ":path": `/3/device/${token}`,
           "apns-topic": PASS_TYPE_ID,
           "apns-push-type": "background",
           "apns-priority": "5",
+          "apns-expiration": String(expiry),
         });
 
         req.setEncoding("utf8");
@@ -101,23 +167,25 @@ async function sendPushToTokens(uniqueTokens: string[]): Promise<void> {
         req.on("end", () => {
           if (status === 200) {
             console.log(`APNs push sent to ${token.substring(0, 8)}...`);
+            resolve(true);
           } else {
             console.error(
               `APNs push failed for ${token.substring(0, 8)}...: ${status} ${body}`
             );
+            resolve(false);
           }
-          resolve();
         });
 
         req.on("error", (err: Error) => {
           console.error(`APNs push error for ${token.substring(0, 8)}...:`, err);
-          resolve();
+          resolve(false);
         });
 
         req.end();
       })
   );
 
-  await Promise.all(pushPromises);
+  const results = await Promise.all(pushPromises);
   client.close();
+  return results.filter(Boolean).length;
 }

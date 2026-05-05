@@ -13,26 +13,69 @@ const WEB_SERVICE_URL = process.env.WEB_SERVICE_URL || "";
 const TEMPLATE_DIR = path.join(process.cwd(), "assets/pass");
 const CERTS_DIR = path.join(process.cwd(), "certs");
 
+const DEFAULT_DESIGN = {
+  foreground_color: "rgb(40, 55, 80)",
+  background_color: "rgb(240, 245, 252)",
+  label_color: "rgb(0, 122, 255)",
+  organization_name: "Orphan Sponsorship Program",
+  description: "OSP Digital Loyalty Card",
+  logo_text: "",
+  header_fields: [{ key: "points", label: "POINTS", value: "{{points_balance}}", changeMessage: "You now have %@ points." }],
+  secondary_fields: [
+    { key: "name", label: "MEMBER", value: "{{name}}" },
+    { key: "earned", label: "EARNED", value: "{{total_points_earned}}" },
+    { key: "redeemed", label: "REDEEMED", value: "{{total_points_redeemed}}" },
+  ],
+  auxiliary_fields: [],
+  back_fields: [{ key: "info", label: "How it works", value: "Earn points with every purchase! Show your QR code and points will be added to your card.\n\nSave up your points and redeem them for rewards." }],
+  barcode_format: "PKBarcodeFormatQR",
+  image_type: "thumbnail",
+};
+
+async function getWalletDesign(): Promise<Record<string, any>> {
+  const supabase = getSupabase();
+  const { data } = await supabase
+    .from("wallet_design")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+
+  return data || DEFAULT_DESIGN;
+}
+
+function resolveTemplate(template: string, customer: Record<string, any>): string {
+  return template
+    .replace(/\{\{points_balance\}\}/g, `${customer.points_balance}`)
+    .replace(/\{\{name\}\}/g, customer.name || "")
+    .replace(/\{\{email\}\}/g, customer.email || "")
+    .replace(/\{\{total_points_earned\}\}/g, `${customer.total_points_earned}`)
+    .replace(/\{\{total_points_redeemed\}\}/g, `${customer.total_points_redeemed}`);
+}
+
 export async function createPass(customerId: string): Promise<PassResult> {
   const supabase = getSupabase();
 
-  const { data: customer, error: custErr } = await supabase
-    .from("customers")
-    .select("*")
-    .eq("id", customerId)
-    .maybeSingle();
+  const [customerResult, existingPassResult, design] = await Promise.all([
+    supabase
+      .from("customers")
+      .select("*")
+      .eq("id", customerId)
+      .maybeSingle(),
+    supabase
+      .from("passes")
+      .select("serial_number, auth_token")
+      .eq("customer_id", customerId)
+      .order("last_updated", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    getWalletDesign(),
+  ]);
 
-  if (custErr) throw custErr;
+  if (customerResult.error) throw customerResult.error;
+  const customer = customerResult.data;
   if (!customer) throw new Error("Customer not found");
 
-  const { data: existingPass } = await supabase
-    .from("passes")
-    .select("serial_number, auth_token")
-    .eq("customer_id", customerId)
-    .order("last_updated", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
+  const existingPass = existingPassResult.data;
   const serialNumber = existingPass?.serial_number || crypto.randomUUID();
   const authToken = existingPass?.auth_token || crypto.randomUUID();
 
@@ -50,13 +93,17 @@ export async function createPass(customerId: string): Promise<PassResult> {
     serialNumber,
     passTypeIdentifier: PASS_TYPE_ID,
     teamIdentifier: TEAM_ID,
-    organizationName: "Orphan Sponsorship Program",
-    description: "OSP Digital Loyalty Card",
-    foregroundColor: "rgb(40, 55, 80)",
-    backgroundColor: "rgb(240, 245, 252)",
-    labelColor: "rgb(0, 122, 255)",
+    organizationName: design.organization_name,
+    description: design.description,
+    foregroundColor: design.foreground_color,
+    backgroundColor: design.background_color,
+    labelColor: design.label_color,
     sharingProhibited: true,
   };
+
+  if (design.logo_text) {
+    passFields.logoText = design.logo_text;
+  }
 
   if (WEB_SERVICE_URL) {
     passFields.webServiceURL = WEB_SERVICE_URL;
@@ -69,8 +116,14 @@ export async function createPass(customerId: string): Promise<PassResult> {
     passFields
   );
 
-  const staticImages = ["icon.png", "icon@2x.png", "logo.png", "logo@2x.png", "thumbnail.png", "thumbnail@2x.png"];
-  for (const img of staticImages) {
+  // Load images based on design image_type setting
+  const imageFiles = ["icon.png", "icon@2x.png", "logo.png", "logo@2x.png"];
+  if (design.image_type === "strip") {
+    imageFiles.push("strip.png", "strip@2x.png");
+  } else {
+    imageFiles.push("thumbnail.png", "thumbnail@2x.png");
+  }
+  for (const img of imageFiles) {
     const imgPath = path.join(TEMPLATE_DIR, img);
     if (fs.existsSync(imgPath)) {
       pass.addBuffer(img, fs.readFileSync(imgPath));
@@ -94,51 +147,71 @@ export async function createPass(customerId: string): Promise<PassResult> {
       value: "This loyalty card has been deactivated. Please contact the OSP team to reactivate your account.",
     });
   } else {
-    pass.headerFields.push({
-      key: "points",
-      label: "POINTS",
-      value: `${customer.points_balance}`,
-      changeMessage: "You now have %@ points.",
-    });
+    // Dynamic header fields
+    const headerDefs = design.header_fields || DEFAULT_DESIGN.header_fields;
+    for (const f of headerDefs) {
+      const entry = {
+        key: f.key,
+        label: f.label,
+        value: resolveTemplate(f.value, customer),
+        ...(f.changeMessage ? { changeMessage: f.changeMessage } : {}),
+      };
+      pass.headerFields.push(entry);
+    }
 
-    pass.secondaryFields.push({
-      key: "name",
-      label: "MEMBER",
-      value: customer.name,
-    });
+    // Dynamic secondary fields
+    const secondaryDefs = design.secondary_fields || DEFAULT_DESIGN.secondary_fields;
+    for (const f of secondaryDefs) {
+      pass.secondaryFields.push({
+        key: f.key,
+        label: f.label,
+        value: resolveTemplate(f.value, customer),
+      });
+    }
 
-    pass.secondaryFields.push({
-      key: "earned",
-      label: "EARNED",
-      value: `${customer.total_points_earned}`,
-    });
+    // Dynamic auxiliary fields
+    const auxDefs = design.auxiliary_fields || [];
+    for (const f of auxDefs) {
+      pass.auxiliaryFields.push({
+        key: f.key,
+        label: f.label,
+        value: resolveTemplate(f.value, customer),
+      });
+    }
 
-    pass.secondaryFields.push({
-      key: "redeemed",
-      label: "REDEEMED",
-      value: `${customer.total_points_redeemed}`,
-    });
+    // Dynamic back fields
+    const backDefs = design.back_fields || DEFAULT_DESIGN.back_fields;
+    for (const f of backDefs) {
+      pass.backFields.push({
+        key: f.key,
+        label: f.label,
+        value: resolveTemplate(f.value, customer),
+      });
+    }
 
-    pass.backFields.push({
-      key: "info",
-      label: "How it works",
-      value: "Earn points with every purchase! Show your QR code and points will be added to your card.\n\nSave up your points and redeem them for rewards.",
-    });
-
+    // Auto-inject a design version field so the wallet shows a notification
+    // whenever the admin saves a new design. The value is the design's updated_at
+    // timestamp — it changes on every save, triggering changeMessage on all devices.
+    if (design.updated_at) {
+      const designDate = new Date(design.updated_at).toLocaleDateString("en-US", {
+        month: "short", day: "numeric", year: "numeric",
+      });
+      (pass.backFields as any[]).push({
+        key: "design_version",
+        label: "Card Version",
+        value: designDate,
+        changeMessage: "Your loyalty card has been updated!",
+      });
+    }
   }
 
   pass.setBarcodes({
     message: `osp-loyalty://${customerId}`,
-    format: "PKBarcodeFormatQR",
+    format: design.barcode_format || "PKBarcodeFormatQR",
     messageEncoding: "iso-8859-1",
   });
 
-  if (existingPass) {
-    await supabase
-      .from("passes")
-      .update({ last_updated: new Date().toISOString() })
-      .eq("serial_number", serialNumber);
-  } else {
+  if (!existingPass) {
     await supabase.from("passes").insert({
       serial_number: serialNumber,
       customer_id: customerId,
@@ -148,6 +221,113 @@ export async function createPass(customerId: string): Promise<PassResult> {
 
   const buffer = pass.getAsBuffer();
   return { buffer, serialNumber, authToken };
+}
+
+export async function createTestPass(designOverride?: Record<string, any>): Promise<Buffer> {
+  const design = designOverride || await getWalletDesign();
+
+  const sampleCustomer = {
+    name: "Mohamed Ahmed",
+    email: "mohamed@example.com",
+    points_balance: 42,
+    total_points_earned: 120,
+    total_points_redeemed: 78,
+  };
+
+  const certOptions: Record<string, Buffer | string> = {
+    wwdr: loadCert("WWDR_CERT", path.join(CERTS_DIR, "wwdr.pem")),
+    signerCert: loadCert("SIGNER_CERT", path.join(CERTS_DIR, "signerCert.pem")),
+    signerKey: loadCert("SIGNER_KEY", path.join(CERTS_DIR, "signerKey.pem")),
+  };
+  if (process.env.SIGNER_KEY_PASSPHRASE) {
+    certOptions.signerKeyPassphrase = process.env.SIGNER_KEY_PASSPHRASE;
+  }
+
+  const passFields: Record<string, any> = {
+    formatVersion: 1,
+    serialNumber: "test-preview-" + Date.now(),
+    passTypeIdentifier: PASS_TYPE_ID,
+    teamIdentifier: TEAM_ID,
+    organizationName: design.organization_name,
+    description: design.description,
+    foregroundColor: design.foreground_color,
+    backgroundColor: design.background_color,
+    labelColor: design.label_color,
+    sharingProhibited: true,
+  };
+
+  if (design.logo_text) {
+    passFields.logoText = design.logo_text;
+  }
+
+  const pass = new PKPass(
+    {},
+    certOptions as any,
+    passFields
+  );
+
+  // Load images
+  const imageFiles = ["icon.png", "icon@2x.png", "logo.png", "logo@2x.png"];
+  if (design.image_type === "strip") {
+    imageFiles.push("strip.png", "strip@2x.png");
+  } else {
+    imageFiles.push("thumbnail.png", "thumbnail@2x.png");
+  }
+  for (const img of imageFiles) {
+    const imgPath = path.join(TEMPLATE_DIR, img);
+    if (fs.existsSync(imgPath)) {
+      pass.addBuffer(img, fs.readFileSync(imgPath));
+    }
+  }
+
+  pass.type = "storeCard";
+
+  // Dynamic fields from design
+  const headerDefs = design.header_fields || DEFAULT_DESIGN.header_fields;
+  for (const f of headerDefs) {
+    const entry = {
+      key: f.key,
+      label: f.label,
+      value: resolveTemplate(f.value, sampleCustomer),
+      ...(f.changeMessage ? { changeMessage: f.changeMessage } : {}),
+    };
+    pass.headerFields.push(entry);
+  }
+
+  const secondaryDefs = design.secondary_fields || DEFAULT_DESIGN.secondary_fields;
+  for (const f of secondaryDefs) {
+    pass.secondaryFields.push({
+      key: f.key,
+      label: f.label,
+      value: resolveTemplate(f.value, sampleCustomer),
+    });
+  }
+
+  const auxDefs = design.auxiliary_fields || [];
+  for (const f of auxDefs) {
+    pass.auxiliaryFields.push({
+      key: f.key,
+      label: f.label,
+      value: resolveTemplate(f.value, sampleCustomer),
+    });
+  }
+
+  const backDefs = design.back_fields || DEFAULT_DESIGN.back_fields;
+  for (const f of backDefs) {
+    pass.backFields.push({
+      key: f.key,
+      label: f.label,
+      value: resolveTemplate(f.value, sampleCustomer),
+    });
+  }
+
+  pass.setBarcodes({
+    message: "osp-loyalty://test-preview",
+    format: "PKBarcodeFormatQR",
+    messageEncoding: "iso-8859-1",
+  });
+
+  return pass.getAsBuffer();
 }
 
 export async function addPoints(customerId: string, points: number): Promise<AddPointsResult> {

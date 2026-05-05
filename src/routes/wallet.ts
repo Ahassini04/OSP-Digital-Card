@@ -169,10 +169,22 @@ router.get(
       return res.sendStatus(204);
     }
 
-    const now = new Date().toISOString();
+    // Return the actual max last_updated from the passes rather than the current
+    // clock time. Using wall-clock time causes the stored tag to drift ahead of
+    // any last_updated set by a push that the wallet didn't immediately process
+    // (e.g. a design push followed by a points poll), hiding future updates.
+    const { data: latestPass } = await supabase
+      .from("passes")
+      .select("last_updated")
+      .in("serial_number", serialNumbers)
+      .order("last_updated", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const lastUpdated = latestPass?.last_updated || new Date().toISOString();
     res.json({
       serialNumbers: filteredSerials,
-      lastUpdated: now,
+      lastUpdated,
     });
   }
 );
@@ -198,6 +210,18 @@ router.get(
 
     if (!pass || !authHeader || authHeader !== `ApplePass ${pass.auth_token}`) {
       return res.sendStatus(401);
+    }
+
+    // Honour conditional requests — return 304 when the pass hasn't changed
+    // since the wallet last fetched it. This is required by the PassKit spec
+    // and prevents the wallet from entering a spurious re-download loop.
+    const ifModifiedSince = req.headers["if-modified-since"];
+    if (ifModifiedSince) {
+      const sinceDate = new Date(ifModifiedSince);
+      const lastUpdated = new Date(pass.last_updated);
+      if (lastUpdated <= sinceDate) {
+        return res.sendStatus(304);
+      }
     }
 
     try {

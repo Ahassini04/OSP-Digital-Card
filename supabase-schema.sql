@@ -45,6 +45,25 @@ CREATE TABLE registrations (
   UNIQUE(device_library_id, serial_number)
 );
 
+CREATE TABLE wallet_design (
+  id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  foreground_color TEXT NOT NULL DEFAULT 'rgb(40, 55, 80)',
+  background_color TEXT NOT NULL DEFAULT 'rgb(240, 245, 252)',
+  label_color TEXT NOT NULL DEFAULT 'rgb(0, 122, 255)',
+  organization_name TEXT NOT NULL DEFAULT 'Orphan Sponsorship Program',
+  description TEXT NOT NULL DEFAULT 'OSP Digital Loyalty Card',
+  logo_text TEXT NOT NULL DEFAULT '',
+  header_fields JSONB NOT NULL DEFAULT '[{"key":"points","label":"POINTS","value":"{{points_balance}}","changeMessage":"You now have %@ points."}]',
+  secondary_fields JSONB NOT NULL DEFAULT '[{"key":"name","label":"MEMBER","value":"{{name}}"},{"key":"earned","label":"EARNED","value":"{{total_points_earned}}"},{"key":"redeemed","label":"REDEEMED","value":"{{total_points_redeemed}}"}]',
+  auxiliary_fields JSONB NOT NULL DEFAULT '[]',
+  back_fields JSONB NOT NULL DEFAULT '[{"key":"info","label":"How it works","value":"Earn points with every purchase! Show your QR code and points will be added to your card.\n\nSave up your points and redeem them for rewards."}]',
+  barcode_format TEXT NOT NULL DEFAULT 'PKBarcodeFormatQR',
+  image_type TEXT NOT NULL DEFAULT 'thumbnail',
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+INSERT INTO wallet_design (id) VALUES (1);
+
 -- Indexes for common queries
 CREATE INDEX idx_passes_customer_id ON passes(customer_id);
 CREATE INDEX idx_registrations_device ON registrations(device_library_id);
@@ -74,3 +93,6 @@ REVOKE ALL ON admins FROM anon, authenticated;
 REVOKE ALL ON point_events FROM anon, authenticated;
 REVOKE ALL ON passes FROM anon, authenticated;
 REVOKE ALL ON registrations FROM anon, authenticated;
+REVOKE ALL ON wallet_design FROM anon, authenticated;
+
+ALTER TABLE wallet_design ENABLE ROW LEVEL SECURITY;

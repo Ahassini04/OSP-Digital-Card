@@ -1,0 +1,885 @@
+/* ──────────────────────────────────────────────────────────
+   Wallet Design panel — gate, layout, wallet preview card,
+   editor form, dynamic fields, image uploads.
+
+   Wallet preview values use cqw (1cqw = 1% of card width)
+   so the card scales proportionally.
+   ────────────────────────────────────────────────────────── */
+
+/* ── Wallet Design ── */
+.design-gate-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 40px 20px;
+}
+
+.design-gate-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+}
+
+.design-gate-icon svg { width: 28px; height: 28px; }
+
+.design-gate-text {
+  color: var(--text-dim);
+  font-size: 14px;
+  text-align: center;
+}
+
+.design-gate-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 300px;
+}
+
+.design-gate-form .form-input { text-align: center; }
+
+/* Layout */
+.design-layout {
+  display: grid;
+  grid-template-columns: 330px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.design-preview-col {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.design-preview-card {
+  padding: 18px;
+}
+
+.design-preview-card .card-header {
+  margin-bottom: 12px;
+}
+
+.design-preview-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-flip-preview {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  transition: all 0.2s;
+}
+
+.btn-flip-preview:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+
+/* ── Wallet Preview ──
+   Built from canonical passkit-visual-designer reference (230×369.59 ref card)
+   plus Apple HIG font sizes (28pt header / 17pt field / 11pt label).
+   All values use cqw so the card scales proportionally with width.
+   1cqw = 1% of card width. */
+.wallet-preview {
+  width: 295px;
+  /* User's measured dimensions: 1086 × 1492 → 0.728 aspect */
+  aspect-ratio: 0.728;
+  container-type: inline-size;
+  /* Fixed px (cqw on a container references its ancestor, not itself) */
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', sans-serif;
+  transition: background-color 0.3s, color 0.3s;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header — canonical max-height 35px / 230 = 15.2cqw, padding 10/230 = 4.35cqw */
+.wallet-header {
+  display: flex;
+  align-items: flex-start;
+  /* Top padding bumped (was 1.47cqw) so the header labels sit a bit lower
+     and don't hug the very top edge of the card. */
+  padding: 3cqw 4.7cqw 4cqw 3.4cqw;
+  gap: 3cqw;
+}
+
+.wallet-logo-area {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* Logo — user measured 150/1086 = 13.81cqw */
+.wallet-logo-img {
+  height: 13.81cqw;
+  width: 13.81cqw;
+  object-fit: contain;
+  border-radius: 50%;
+}
+
+/* Logo text — left-aligned beside the logo image, bold and prominent */
+.wallet-logo-text {
+  flex: 1;
+  text-align: left;
+  font-size: 5.4cqw;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  align-self: center;
+  letter-spacing: -0.05cqw;
+}
+
+.wallet-header-fields {
+  display: flex;
+  /* First field in array → rightmost (matches iOS pass rendering) */
+  flex-direction: row-reverse;
+  gap: 2.17cqw;
+  align-items: flex-start;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.wallet-header-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  /* Tight label→value spacing — value sits right under its label */
+  gap: 0.5cqw;
+}
+
+/* Label — fixed across header and secondary fields (Apple Wallet style) */
+.wallet-label {
+  font-size: 3.2cqw;
+  font-weight: 700;
+  letter-spacing: 0.07cqw;
+  text-transform: uppercase;
+  transition: color 0.3s;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* Header value — semibold (lighter than the title/logo, heavier than secondary). */
+.wallet-header-value {
+  font-size: 5.7cqw;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.08cqw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Primary area — empty space between header and field row.
+   User: empty space y=170-644 (~474px) = ~32% of card height = 44cqw of card width */
+.wallet-primary-area {
+  position: relative;
+  width: 100%;
+  height: 44cqw;
+  flex-shrink: 0;
+}
+
+.wallet-strip-area {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.wallet-strip-area.visible {
+  display: block;
+}
+
+.wallet-strip-area img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Body — secondary row sits in the lower section, with a comfortable
+   horizontal padding so the fields don't hug the card edges. */
+.wallet-body {
+  display: flex;
+  flex-direction: column;
+  padding: 4.5cqw 3.5cqw 0 3.5cqw;
+  gap: 4cqw;
+  flex-shrink: 0;
+}
+
+/* Fields — canonical fieldsSpacing 5/230 = 2.17cqw (now used as the MIN gap;
+   space-between distributes any leftover horizontal space above this floor). */
+.wallet-secondary {
+  display: flex;
+  gap: 2.17cqw;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+
+.wallet-field {
+  display: flex;
+  flex-direction: column;
+  /* Tight label→value spacing — value sits right under its label */
+  gap: 0.8cqw;
+  /* Natural content width — fields pack left-to-right; JS shrinks the value
+     font size when the row would overflow. */
+  flex: 0 0 auto;
+}
+
+/* Secondary value — medium weight (lighter than the header value's semibold). */
+.wallet-field-value {
+  font-size: 5.5cqw;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.05cqw;
+  white-space: nowrap;
+}
+
+/* Barcode — user: white box 468px = 43.1cqw, top y=1000 of 1492 = 67% from top.
+   Footer flex-grow:1 takes space between body and barcode (the 16% empty middle). */
+.wallet-barcode {
+  display: flex;
+  flex-grow: 1;
+  justify-content: center;
+  align-items: flex-end;
+  /* User: bottom margin 24/1492 = 1.6% of height = ~2.2cqw */
+  padding: 0 0 2.2cqw;
+}
+
+.wallet-barcode-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border-radius: 1.5cqw;
+  /* User: quiet zone 34/1086 = 3.13cqw, total box 468/1086 = 43.1cqw */
+  padding: 3.13cqw;
+  width: 43.1cqw;
+  height: 43.1cqw;
+  box-sizing: border-box;
+}
+
+/* QR module area — user: 400/1086 = 36.83cqw (43.1cqw box minus 3.13cqw padding × 2) */
+.barcode-shape-qr {
+  width: 100%;
+  height: 100%;
+  background: repeating-conic-gradient(#222 0% 25%, #fff 0% 50%) 50% / 8px 8px;
+  border-radius: 0.5cqw;
+}
+
+/* Back of card — Apple Wallet iOS 13+ dark grouped list (canonical BackFields/style.less)
+   field padding 7px 10px / 230 = 3.04cqw 4.35cqw, radius 7/230 = 3.04cqw,
+   label 8pt scaled, value 9pt scaled */
+.wallet-back {
+  aspect-ratio: 0.622;
+  min-height: 0;
+  background: #010101 !important;
+  color: #9c9ba0 !important;
+}
+
+.wallet-back-content {
+  padding: 4.35cqw;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  height: 100%;
+  gap: 0;
+}
+
+.wallet-back-field {
+  padding: 3.04cqw 4.35cqw;
+  background: #1c1c1e;
+  border-bottom: 1px solid #323234;
+  margin: 0;
+}
+
+.wallet-back-field:first-child {
+  border-top-left-radius: 3.04cqw;
+  border-top-right-radius: 3.04cqw;
+}
+
+.wallet-back-field:last-child {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-bottom-left-radius: 3.04cqw;
+  border-bottom-right-radius: 3.04cqw;
+  border-bottom: none;
+}
+
+.wallet-back-field:only-child {
+  border-radius: 3.04cqw;
+}
+
+.wallet-back-field-label {
+  font-size: 4.3cqw;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #9c9ba0 !important;
+  opacity: 1;
+  margin-bottom: 1.3cqw;
+}
+
+.wallet-back-field-value {
+  font-size: 5.2cqw;
+  font-weight: 400;
+  line-height: 1.4;
+  color: #ffffff;
+  opacity: 1;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+/* ── Test Pass Card ── */
+.design-test-pass .card {
+  padding: 16px;
+}
+
+.design-test-pass .card-header {
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.test-pass-desc {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.test-pass-qr {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 6px;
+  min-height: 20px;
+}
+
+.test-pass-qr img {
+  border-radius: 8px;
+  width: 110px !important;
+  height: 110px !important;
+}
+
+.btn-test-pass {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(48, 200, 208, 0.3);
+  background: rgba(48, 200, 208, 0.08);
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-test-pass:hover {
+  background: rgba(48, 200, 208, 0.15);
+  border-color: var(--teal);
+}
+
+.btn-test-pass.stale {
+  border-color: rgba(255, 180, 50, 0.4);
+  background: rgba(255, 180, 50, 0.1);
+  color: #e6a832;
+}
+
+.btn-test-pass.stale:hover {
+  background: rgba(255, 180, 50, 0.18);
+  border-color: #e6a832;
+}
+
+.test-pass-hint {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-align: center;
+  margin: 0 0 8px;
+  line-height: 1.4;
+}
+
+/* Editor column */
+.design-editor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Template variables card */
+.template-vars-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+.template-var-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.template-var-list code {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: rgba(48, 200, 208, 0.1);
+  border: 1px solid rgba(48, 200, 208, 0.2);
+  color: var(--teal);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.template-var-list code:hover {
+  background: rgba(48, 200, 208, 0.2);
+}
+
+/* ── Design Form ── */
+.design-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.design-form .form-group { margin-bottom: 14px; }
+
+.design-form .form-group label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.design-form .form-input { background: rgba(255, 255, 255, 0.05); }
+
+.design-form .form-input:focus {
+  border-color: rgba(48, 200, 208, 0.4);
+  box-shadow: 0 0 20px rgba(48, 200, 208, 0.08);
+}
+
+.design-form textarea.form-input {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.field-hint {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-dim);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.design-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--teal);
+  margin: 24px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(48, 200, 208, 0.15);
+}
+
+.design-section-title:first-child { margin-top: 0; }
+
+/* Colors */
+.design-color-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.color-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.color-input-wrap input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+}
+
+.color-input-wrap input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+
+.color-input-wrap input[type="color"]::-webkit-color-swatch {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+}
+
+.color-hex {
+  font-size: 12px;
+  font-family: monospace;
+  color: var(--text-dim);
+}
+
+/* ── Image Upload ── */
+.design-images-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.image-upload-card label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.image-upload-box {
+  position: relative;
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.image-upload-box:hover,
+.image-upload-box.drag-over {
+  border-color: rgba(48, 200, 208, 0.55);
+  background: rgba(48, 200, 208, 0.08);
+}
+
+.image-upload-box.drag-over {
+  border-style: solid;
+}
+
+/* Remove-pending button: shown top-right when a new image is staged but not yet saved */
+.btn-clear-image {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 107, 107, 0.9);
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  z-index: 3;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.btn-clear-image.visible {
+  display: flex;
+}
+
+.btn-clear-image:hover {
+  background: #ff6b6b;
+  transform: scale(1.15);
+}
+
+.image-upload-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.image-upload-hint {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 4px;
+  font-size: 10px;
+  text-align: center;
+  color: var(--teal);
+  background: rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.image-upload-box:hover .image-upload-hint { opacity: 1; }
+
+.upload-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  color: var(--text-dim);
+  padding: 10px;
+}
+
+.upload-placeholder svg { opacity: 0.5; }
+
+.upload-placeholder span {
+  font-size: 11px;
+  text-align: center;
+  opacity: 0.7;
+}
+
+.image-type-toggle {
+  display: flex;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  padding: 3px;
+  border: 1px solid var(--card-border);
+  position: relative;
+}
+
+.image-type-indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 8px;
+  background: var(--gradient-accent);
+  box-shadow: 0 4px 15px rgba(26, 120, 160, 0.3);
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 0;
+}
+
+.image-type-toggle button {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  transition: color 0.25s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.image-type-toggle button.active {
+  color: white;
+}
+
+.image-type-toggle button:hover:not(.active) { color: var(--text); }
+
+.img-type-hint {
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+/* ── Dynamic Fields ── */
+.dynamic-fields-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dynamic-field-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 14px 40px 14px 14px;
+  position: relative;
+  animation: slideUp 0.2s ease;
+}
+
+.dynamic-field-card .field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.dynamic-field-card .field-row:last-child { margin-bottom: 0; }
+
+.dynamic-field-card .field-row.full {
+  grid-template-columns: 1fr;
+}
+
+.dynamic-field-card .form-group { margin-bottom: 0; }
+
+.dynamic-field-card .form-group label {
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.dynamic-field-card .form-input {
+  font-size: 13px;
+  padding: 8px 12px;
+}
+
+.btn-remove-field {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(255, 107, 107, 0.1);
+  color: #ff6b6b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.2s;
+  padding: 0;
+  line-height: 1;
+}
+
+.btn-remove-field:hover {
+  background: rgba(255, 107, 107, 0.25);
+}
+
+.btn-add-field {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px dashed rgba(48, 200, 208, 0.3);
+  background: transparent;
+  color: var(--teal);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 8px;
+}
+
+.btn-add-field:hover {
+  border-color: var(--teal);
+  background: rgba(48, 200, 208, 0.06);
+}
+
+/* ── Remove Saved Image — pill button with icon ── */
+.btn-remove-image-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 8px auto 0;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  color: rgba(255, 107, 107, 0.78);
+  background: rgba(255, 107, 107, 0.07);
+  border: 1px solid rgba(255, 107, 107, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  width: fit-content;
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.btn-remove-image-link .material-symbols-outlined {
+  font-size: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+  /* Subtle weight tuning so the icon visually balances the 11px text */
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+}
+
+.btn-remove-image-link:hover {
+  color: #ff6b6b;
+  background: rgba(255, 107, 107, 0.14);
+  border-color: rgba(255, 107, 107, 0.4);
+}
+
+.btn-remove-image-link:active {
+  transform: scale(0.97);
+}
+
+.btn-remove-image-link.undo {
+  color: rgba(48, 200, 208, 0.85);
+  background: rgba(48, 200, 208, 0.07);
+  border-color: rgba(48, 200, 208, 0.22);
+}
+
+.btn-remove-image-link.undo:hover {
+  color: var(--teal);
+  background: rgba(48, 200, 208, 0.14);
+  border-color: rgba(48, 200, 208, 0.45);
+}
+
+/* Image descriptions */
+.image-desc {
+  display: block;
+  font-size: 10px;
+  color: var(--text-dim);
+  text-align: center;
+  margin-bottom: 4px;
+  line-height: 1.3;
+  opacity: 0.7;
+}
+
+/* ── Mobile ── */
+@media (max-width: 768px) {
+  .design-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .design-preview-col {
+    position: static;
+  }
+
+  .design-color-row {
+    grid-template-columns: 1fr;
+  }
+
+  .design-images-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .dynamic-field-card .field-row {
+    grid-template-columns: 1fr;
+  }
+}

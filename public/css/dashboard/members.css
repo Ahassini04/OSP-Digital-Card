@@ -1,0 +1,442 @@
+/* ──────────────────────────────────────────────────────────
+   Members panel — table, filters, search, action buttons,
+   voided/pending row states, points modal.
+   ────────────────────────────────────────────────────────── */
+
+/* ── Table ── */
+.table-wrap {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.table-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--card-border);
+  white-space: nowrap;
+}
+
+td {
+  padding: 14px 16px;
+  font-size: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  white-space: nowrap;
+}
+
+tr:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* ── Points Value ── */
+.points-value {
+  font-weight: 700;
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ── Voided Row ── */
+.voided-row td {
+  opacity: 0.45;
+}
+
+.voided-row td:last-child {
+  opacity: 1;
+}
+
+.voided-row:hover td {
+  background: transparent;
+}
+
+/* ── Pending Row (reactivated, awaiting wallet download) ── */
+.pending-row td {
+  opacity: 0.45;
+}
+
+.pending-row td:first-child {
+  opacity: 1;
+}
+
+.pending-row td:first-child .pending-name {
+  opacity: 0.45;
+}
+
+.pending-row td:last-child {
+  opacity: 1;
+}
+
+.pending-row:hover td {
+  background: transparent;
+}
+
+.pending-trigger {
+  position: relative;
+  cursor: help;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: baseline;
+  margin-left: 8px;
+  top: 1px;
+}
+
+.pending-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(241, 196, 15, 0.15);
+  border: 1px solid rgba(241, 196, 15, 0.35);
+  color: #f1c40f;
+  font-size: 10px;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.pending-trigger:hover .pending-icon {
+  background: rgba(241, 196, 15, 0.25);
+  border-color: rgba(241, 196, 15, 0.5);
+  box-shadow: 0 0 8px rgba(241, 196, 15, 0.3);
+}
+
+.pending-tooltip {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a2a44;
+  border: 1px solid rgba(241, 196, 15, 0.2);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text-dim);
+  line-height: 1.5;
+  width: 240px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+
+.pending-trigger:hover .pending-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+.voided-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: rgba(255, 107, 107, 0.15);
+  color: #ff6b6b;
+  border: 1px solid rgba(255, 107, 107, 0.25);
+  vertical-align: middle;
+}
+
+/* ── Status Toggle ── */
+.status-toggle {
+  display: flex;
+  gap: 3px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  padding: 3px;
+  border: 1px solid var(--card-border);
+  position: relative;
+}
+
+.toggle-indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 8px;
+  background: var(--gradient-accent);
+  box-shadow: 0 3px 12px rgba(26, 120, 160, 0.3);
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 0;
+}
+
+.status-toggle button {
+  padding: 7px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  transition: color 0.25s;
+  letter-spacing: 0.3px;
+  position: relative;
+  z-index: 1;
+}
+
+.status-toggle button.active {
+  color: white;
+}
+
+.status-toggle button:hover:not(.active) {
+  color: var(--text);
+}
+
+/* ── Search Bar ── */
+.search-bar {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.search-bar input {
+  width: 100%;
+  padding: 12px 18px 12px 44px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.search-bar input:focus {
+  border-color: rgba(48, 200, 208, 0.4);
+  box-shadow: 0 0 20px rgba(48, 200, 208, 0.08);
+}
+
+.search-bar input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.search-bar svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+}
+
+/* ── Action Buttons (table) ── */
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  padding: 0;
+}
+
+.btn-icon:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+
+.btn-icon.danger:hover {
+  background: rgba(255, 107, 107, 0.15);
+  color: #ff6b6b;
+}
+
+.btn-icon.reactivate:hover {
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
+}
+
+.btn-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.actions-cell {
+  display: flex;
+  gap: 6px;
+}
+
+/* ── Redemption Checkbox (points modal) ── */
+.redemption-check {
+  animation: slideUp 0.2s ease;
+}
+
+.checkbox-label {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.checkbox-label > span {
+  position: relative;
+  top: 1px;
+}
+
+.checkbox-label input[type="checkbox"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+
+.checkbox-label input[type="checkbox"]:checked {
+  background: var(--teal);
+  border-color: var(--teal);
+}
+
+.checkbox-label input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 5px;
+  height: 9px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.info-trigger {
+  position: relative;
+  cursor: help;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 2px;
+}
+
+.info-icon {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: var(--text-dim);
+  font-size: 8px;
+  font-weight: 700;
+  font-style: italic;
+  font-family: Georgia, serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.info-trigger:hover .info-icon {
+  background: rgba(48, 200, 208, 0.15);
+  border-color: rgba(48, 200, 208, 0.3);
+  color: var(--teal);
+}
+
+.info-tooltip {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1a2a44;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--text-dim);
+  line-height: 1.5;
+  width: 240px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 0.15s, visibility 0.15s;
+}
+
+.info-trigger:hover .info-tooltip {
+  visibility: visible;
+  opacity: 1;
+}
+
+/* ── Points Modal ── */
+.current-points-display {
+  font-size: 28px;
+  font-weight: 700;
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding: 4px 0;
+}
+
+.points-modal-error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: rgba(255, 107, 107, 0.1);
+  border: 1px solid rgba(255, 107, 107, 0.2);
+  color: #ff6b6b;
+  margin-top: 4px;
+  transition: opacity 0.4s ease;
+}
+
+.points-modal-error.fading {
+  opacity: 0;
+}
+
+.points-modal-error.shake {
+  animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
