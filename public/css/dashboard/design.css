@@ -553,76 +553,171 @@
   color: #ff6b6b;
 }
 
-/* Pickr swatch button — match the dashboard capsule style. */
-.pickr-mount {
-  display: inline-flex;
-}
+/* ── Custom color picker ──────────────────────────────────── */
 
-.pickr .pcr-button {
+/* Swatch button trigger (sits inside .color-input-wrap capsule) */
+.cp-swatch {
   width: 26px;
   height: 26px;
   border-radius: 7px;
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.2),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.12);
-  transition: transform 0.12s;
-}
-
-.pickr .pcr-button::before,
-.pickr .pcr-button::after {
-  border-radius: 7px;
-}
-
-.pickr .pcr-button:hover {
-  transform: scale(1.06);
-}
-
-.pickr .pcr-button:focus {
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  background: var(--cp-color, #f0f5fc);
   box-shadow:
     inset 0 0 0 1px rgba(0, 0, 0, 0.2),
     inset 0 0 0 2px rgba(255, 255, 255, 0.12),
-    0 0 0 3px rgba(48, 200, 208, 0.25);
+    0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s, box-shadow 0.15s;
+  flex-shrink: 0;
 }
 
-/* Pickr nano popup — re-skin to dark dashboard palette. */
-.pcr-app.pcr-theme-nano {
-  z-index: 200;
-  background: #1a2a44;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-  padding: 10px;
-  color: var(--text);
+.cp-swatch:hover {
+  transform: scale(1.06);
 }
 
-.pcr-app.pcr-theme-nano .pcr-selection .pcr-color-preview {
+.cp-swatch:focus-visible,
+.cp-swatch.cp-active {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+    0 0 0 3px rgba(48, 200, 208, 0.35);
+}
+
+/* Popup */
+.cp-popup {
+  position: fixed;
+  z-index: 300;
+  width: 232px;
+  padding: 12px;
+  background: rgba(15, 23, 42, 0.92);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  animation: cp-fade 0.14s ease-out;
+}
+
+.cp-popup[hidden] {
+  display: none;
+}
+
+@keyframes cp-fade {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Saturation/Value square */
+.cp-sl {
+  position: relative;
+  width: 100%;
+  height: 148px;
+  border-radius: 8px;
+  background: hsl(var(--cp-hue, 0), 100%, 50%);
+  cursor: crosshair;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.cp-sl-sat,
+.cp-sl-val {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.cp-sl-sat {
+  background: linear-gradient(to right, #fff, transparent);
+}
+
+.cp-sl-val {
+  background: linear-gradient(to top, #000, transparent);
+}
+
+/* Hue strip */
+.cp-hue {
+  position: relative;
+  margin-top: 12px;
+  height: 12px;
   border-radius: 6px;
+  background: linear-gradient(
+    to right,
+    #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%,
+    #00f 67%, #f0f 83%, #f00 100%
+  );
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-.pcr-app.pcr-theme-nano .pcr-selection .pcr-color-chooser .pcr-picker,
-.pcr-app.pcr-theme-nano .pcr-selection .pcr-color-opacity .pcr-picker {
+/* Cursors (the small circles) */
+.cp-cursor {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: transparent;
   border: 2px solid #fff;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
 }
 
-.pcr-app.pcr-theme-nano .pcr-interaction {
-  margin-top: 8px;
+.cp-hue-cursor {
+  top: 50%;
+  width: 16px;
+  height: 16px;
 }
 
-.pcr-app.pcr-theme-nano .pcr-interaction input {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+/* Bottom row: preview swatch + hex input */
+.cp-bottom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.cp-preview {
+  width: 28px;
   height: 28px;
-  box-shadow: none;
+  border-radius: 8px;
+  background: var(--cp-color, #fff);
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12);
 }
 
-.pcr-app.pcr-theme-nano .pcr-interaction input:focus {
+.cp-hex-input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.cp-hex-input:focus {
   border-color: rgba(48, 200, 208, 0.5);
-  box-shadow: 0 0 0 2px rgba(48, 200, 208, 0.12);
+  box-shadow: 0 0 0 3px rgba(48, 200, 208, 0.12);
 }
 
 /* ── Image Upload ── */

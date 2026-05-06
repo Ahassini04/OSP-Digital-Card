@@ -14,7 +14,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,500,0,0&icon_names=delete,undo">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@simonwep/pickr@1.9.1/dist/themes/nano.min.css">
 </head>
 <body>
   <div class="toast-container" id="toast-container"></div>
@@ -247,7 +246,7 @@
                   <label>Background</label>
                   <div class="color-input-wrap">
                     <input type="color" id="design-bg-color" value="#f0f5fc" hidden>
-                    <div class="pickr-mount" id="pickr-bg"></div>
+                    <button type="button" class="cp-swatch" data-color-input="design-bg-color" data-hex-input="design-bg-hex" aria-label="Open color picker"></button>
                     <input type="text" class="color-hex-input" id="design-bg-hex" value="#F0F5FC" maxlength="7" spellcheck="false" autocomplete="off">
                   </div>
                 </div>
@@ -255,7 +254,7 @@
                   <label>Text</label>
                   <div class="color-input-wrap">
                     <input type="color" id="design-fg-color" value="#283750" hidden>
-                    <div class="pickr-mount" id="pickr-fg"></div>
+                    <button type="button" class="cp-swatch" data-color-input="design-fg-color" data-hex-input="design-fg-hex" aria-label="Open color picker"></button>
                     <input type="text" class="color-hex-input" id="design-fg-hex" value="#283750" maxlength="7" spellcheck="false" autocomplete="off">
                   </div>
                 </div>
@@ -263,7 +262,7 @@
                   <label>Labels</label>
                   <div class="color-input-wrap">
                     <input type="color" id="design-label-color" value="#007aff" hidden>
-                    <div class="pickr-mount" id="pickr-label"></div>
+                    <button type="button" class="cp-swatch" data-color-input="design-label-color" data-hex-input="design-label-hex" aria-label="Open color picker"></button>
                     <input type="text" class="color-hex-input" id="design-label-hex" value="#007AFF" maxlength="7" spellcheck="false" autocomplete="off">
                   </div>
                 </div>
@@ -367,13 +366,29 @@
     </div>
   </div>
 
+  <!-- Custom color picker popup (single shared instance) -->
+  <div class="cp-popup" id="cp-popup" hidden>
+    <div class="cp-sl" data-cp-role="sl">
+      <div class="cp-sl-sat"></div>
+      <div class="cp-sl-val"></div>
+      <div class="cp-cursor cp-sl-cursor"></div>
+    </div>
+    <div class="cp-hue" data-cp-role="hue">
+      <div class="cp-cursor cp-hue-cursor"></div>
+    </div>
+    <div class="cp-bottom">
+      <div class="cp-preview"></div>
+      <input type="text" class="cp-hex-input" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex value">
+    </div>
+  </div>
+
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@simonwep/pickr@1.9.1/dist/pickr.min.js"></script>
   <script src="/js/dashboard/core.js"></script>
   <script src="/js/dashboard/members.js"></script>
   <script src="/js/dashboard/scanner.js"></script>
   <script src="/js/dashboard/stats.js"></script>
+  <script src="/js/dashboard/color-picker.js"></script>
   <script src="/js/dashboard/design.js"></script>
 </body>
 </html>
