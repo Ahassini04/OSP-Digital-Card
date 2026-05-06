@@ -190,16 +190,21 @@ export async function createPass(customerId: string): Promise<PassResult> {
     }
 
     // Auto-inject a design version field so the wallet shows a notification
-    // whenever the admin saves a new design. The value is the design's updated_at
-    // timestamp — it changes on every save, triggering changeMessage on all devices.
+    // whenever the admin saves a new design. Apple Wallet only fires
+    // changeMessage when the field's VALUE changes between pass versions, so
+    // include time + seconds — two saves on the same day produced the same
+    // date string and Apple silently skipped the update (no notification, and
+    // newly-added back fields didn't render either).
     if (design.updated_at) {
-      const designDate = new Date(design.updated_at).toLocaleDateString("en-US", {
+      const designStamp = new Date(design.updated_at).toLocaleString("en-US", {
         month: "short", day: "numeric", year: "numeric",
+        hour: "numeric", minute: "2-digit", second: "2-digit",
+        hour12: true,
       });
       (pass.backFields as any[]).push({
         key: "design_version",
         label: "Card Version",
-        value: designDate,
+        value: designStamp,
         changeMessage: "New loyalty card update!",
       });
     }
