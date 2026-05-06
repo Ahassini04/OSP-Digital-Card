@@ -1,8 +1,10 @@
-import "express-session";
+import "cookie-session";
 
-declare module "express-session" {
-  interface SessionData {
-    admin?: { id: number; username: string };
+declare global {
+  namespace CookieSessionInterfaces {
+    interface CookieSessionObject {
+      admin?: { id: number; username: string };
+    }
   }
 }
 

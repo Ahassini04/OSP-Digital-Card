@@ -1,6 +1,6 @@
 import "dotenv/config";
 import express, { Request, Response, NextFunction } from "express";
-import session from "express-session";
+import cookieSession from "cookie-session";
 import path from "path";
 import crypto from "crypto";
 import { getSupabase } from "./models/database";
@@ -14,14 +14,16 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: "10mb" }));
 
+// cookie-session keeps the session payload signed in the cookie itself, so it
+// survives server restarts (Railway idle scaling, redeploys). The 7-day cookie
+// is the source of truth — no in-memory store to wipe.
 app.use(
-  session({
-    secret:
-      process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex"),
-    resave: false,
-    saveUninitialized: false,
-    rolling: true,
-    cookie: { maxAge: 7 * 24 * 60 * 60 * 1000 },
+  cookieSession({
+    name: "session",
+    keys: [process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex")],
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    httpOnly: true,
+    sameSite: "lax",
   })
 );
 

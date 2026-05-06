@@ -34,12 +34,12 @@ router.post("/api/login", async (req: Request, res: Response) => {
     return res.status(401).json({ error: "Invalid credentials" });
   }
 
-  req.session.admin = { id: admin.id, username: admin.username };
+  req.session = { admin: { id: admin.id, username: admin.username } };
   res.json({ success: true });
 });
 
 router.post("/api/logout", (req: Request, res: Response) => {
-  req.session.destroy(() => {});
+  req.session = null;
   res.json({ success: true });
 });
 
