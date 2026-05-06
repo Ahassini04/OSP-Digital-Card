@@ -629,21 +629,18 @@ wireHexInput("design-bg-color", "design-bg-hex");
 wireHexInput("design-fg-color", "design-fg-hex");
 wireHexInput("design-label-color", "design-label-hex");
 
-// Coloris is loaded with defer, so it runs after this body script.
-// Wait until it's available, then enable its popup picker on .coloris inputs.
-document.addEventListener("DOMContentLoaded", () => {
-  if (typeof Coloris === "function") {
-    Coloris({
-      themeMode: "dark",
-      theme: "default",
-      alpha: false,
-      format: "hex",
-      formatToggle: false,
-      closeButton: false,
-      clearButton: false,
-    });
-  }
-});
+if (typeof Coloris === "function") {
+  Coloris({
+    themeMode: "dark",
+    theme: "default",
+    alpha: false,
+    format: "hex",
+    formatToggle: false,
+    closeButton: false,
+    clearButton: false,
+    el: ".coloris",
+  });
+}
 
 function updateDesignPreview() {
   markTestQRStale();
