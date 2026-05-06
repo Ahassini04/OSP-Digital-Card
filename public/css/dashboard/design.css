@@ -518,10 +518,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
-  padding: 6px;
+  padding: 6px 10px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -531,7 +532,7 @@
 }
 
 .color-hex-input {
-  width: auto;
+  width: 78px;
   background: transparent;
   border: none;
   outline: none;
@@ -552,23 +553,76 @@
   color: #ff6b6b;
 }
 
-/* Coloris swatch sits inside the input on the left — bump its size and
-   restyle so it matches the dashboard's dark capsules. */
-.clr-field button.clr-preview {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  left: 6px;
-  top: 50%;
-  transform: translateY(-50%);
+/* Pickr swatch button — match the dashboard capsule style. */
+.pickr-mount {
+  display: inline-flex;
+}
+
+.pickr .pcr-button {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   box-shadow:
     inset 0 0 0 1px rgba(0, 0, 0, 0.2),
     inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+  transition: transform 0.12s;
 }
 
-.clr-field input.coloris {
-  padding-left: 38px !important;
-  text-align: left;
+.pickr .pcr-button::before,
+.pickr .pcr-button::after {
+  border-radius: 7px;
+}
+
+.pickr .pcr-button:hover {
+  transform: scale(1.06);
+}
+
+.pickr .pcr-button:focus {
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+    0 0 0 3px rgba(48, 200, 208, 0.25);
+}
+
+/* Pickr nano popup — re-skin to dark dashboard palette. */
+.pcr-app.pcr-theme-nano {
+  z-index: 200;
+  background: #1a2a44;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  padding: 10px;
+  color: var(--text);
+}
+
+.pcr-app.pcr-theme-nano .pcr-selection .pcr-color-preview {
+  border-radius: 6px;
+}
+
+.pcr-app.pcr-theme-nano .pcr-selection .pcr-color-chooser .pcr-picker,
+.pcr-app.pcr-theme-nano .pcr-selection .pcr-color-opacity .pcr-picker {
+  border: 2px solid #fff;
+}
+
+.pcr-app.pcr-theme-nano .pcr-interaction {
+  margin-top: 8px;
+}
+
+.pcr-app.pcr-theme-nano .pcr-interaction input {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  height: 28px;
+  box-shadow: none;
+}
+
+.pcr-app.pcr-theme-nano .pcr-interaction input:focus {
+  border-color: rgba(48, 200, 208, 0.5);
+  box-shadow: 0 0 0 2px rgba(48, 200, 208, 0.12);
 }
 
 /* ── Image Upload ── */

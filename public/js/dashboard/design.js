@@ -74,9 +74,15 @@ async function loadDesignEditor(pwd) {
     document.getElementById("design-editor").style.display = "block";
 
     // Colors
-    document.getElementById("design-bg-color").value = rgbToHex(design.background_color);
-    document.getElementById("design-fg-color").value = rgbToHex(design.foreground_color);
-    document.getElementById("design-label-color").value = rgbToHex(design.label_color);
+    const bgHex = rgbToHex(design.background_color);
+    const fgHex = rgbToHex(design.foreground_color);
+    const labelHex = rgbToHex(design.label_color);
+    document.getElementById("design-bg-color").value = bgHex;
+    document.getElementById("design-fg-color").value = fgHex;
+    document.getElementById("design-label-color").value = labelHex;
+    if (pickrs.bg) pickrs.bg.setColor(bgHex, true);
+    if (pickrs.fg) pickrs.fg.setColor(fgHex, true);
+    if (pickrs.label) pickrs.label.setColor(labelHex, true);
 
     // Card info
     document.getElementById("design-org-name").value = design.organization_name || "";
@@ -588,28 +594,21 @@ function syncHexInput(id, hex) {
   el.classList.remove("invalid");
 }
 
-function setSwatchColor(colorInputId, hex) {
-  const colorInput = document.getElementById(colorInputId);
-  if (colorInput) colorInput.parentElement.style.setProperty("--swatch", hex);
-}
-
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
-function wireHexInput(colorInputId, hexInputId) {
+function wireHexInput(colorInputId, hexInputId, pickrKey) {
   const hexInput = document.getElementById(hexInputId);
   const colorInput = document.getElementById(colorInputId);
   if (!hexInput || !colorInput) return;
 
-  // Color picker → preview + hex input.
-  colorInput.addEventListener("input", () => updateDesignPreview());
-
-  // Typed hex → validate, propagate to color picker, refresh preview.
+  // Typed hex → validate, propagate to hidden color input + Pickr swatch.
   hexInput.addEventListener("input", () => {
     let v = hexInput.value.trim();
     if (v && !v.startsWith("#")) v = "#" + v;
     if (HEX_RE.test(v)) {
       hexInput.classList.remove("invalid");
       colorInput.value = v.toLowerCase();
+      if (pickrs[pickrKey]) pickrs[pickrKey].setColor(v, true);
       updateDesignPreview();
     } else {
       hexInput.classList.add("invalid");
@@ -625,22 +624,43 @@ function wireHexInput(colorInputId, hexInputId) {
   });
 }
 
-wireHexInput("design-bg-color", "design-bg-hex");
-wireHexInput("design-fg-color", "design-fg-hex");
-wireHexInput("design-label-color", "design-label-hex");
-
-if (typeof Coloris === "function") {
-  Coloris({
-    themeMode: "dark",
-    theme: "default",
-    alpha: false,
-    format: "hex",
-    formatToggle: false,
-    closeButton: false,
-    clearButton: false,
-    el: ".coloris",
+// Pickr (nano theme) — small swatch button that opens a dark popup picker.
+// Pickr's change event is the source of truth: it writes hex to both the
+// hidden <input type="color"> and the visible hex text input, then calls
+// updateDesignPreview. The hex-input listener above also updates Pickr when
+// the user types directly.
+const pickrs = {};
+function initPickr(key, mountId, hexInputId, colorInputId, defaultHex) {
+  if (typeof Pickr !== "function") return null;
+  const pickr = Pickr.create({
+    el: "#" + mountId,
+    theme: "nano",
+    default: defaultHex,
+    components: {
+      preview: true,
+      opacity: false,
+      hue: true,
+      interaction: { hex: true, input: true, save: false },
+    },
   });
+  pickr.on("change", (color) => {
+    const hex = color.toHEXA().toString().slice(0, 7);
+    document.getElementById(colorInputId).value = hex.toLowerCase();
+    const hexInput = document.getElementById(hexInputId);
+    if (hexInput !== document.activeElement) hexInput.value = hex.toUpperCase();
+    hexInput.classList.remove("invalid");
+    updateDesignPreview();
+  });
+  return pickr;
 }
+
+pickrs.bg = initPickr("bg", "pickr-bg", "design-bg-hex", "design-bg-color", "#f0f5fc");
+pickrs.fg = initPickr("fg", "pickr-fg", "design-fg-hex", "design-fg-color", "#283750");
+pickrs.label = initPickr("label", "pickr-label", "design-label-hex", "design-label-color", "#007aff");
+
+wireHexInput("design-bg-color", "design-bg-hex", "bg");
+wireHexInput("design-fg-color", "design-fg-hex", "fg");
+wireHexInput("design-label-color", "design-label-hex", "label");
 
 function updateDesignPreview() {
   markTestQRStale();
@@ -649,13 +669,10 @@ function updateDesignPreview() {
   const labelColor = document.getElementById("design-label-color").value;
 
   // Sync hex text inputs (skip when the input is currently focused so the
-  // user's typing isn't overwritten mid-edit) and refresh swatch colors.
+  // user's typing isn't overwritten mid-edit). Pickr's swatch updates itself.
   syncHexInput("design-bg-hex", bgColor);
   syncHexInput("design-fg-hex", fgColor);
   syncHexInput("design-label-hex", labelColor);
-  setSwatchColor("design-bg-color", bgColor);
-  setSwatchColor("design-fg-color", fgColor);
-  setSwatchColor("design-label-color", labelColor);
 
   // Front of card colors
   const preview = document.getElementById("wallet-preview");
