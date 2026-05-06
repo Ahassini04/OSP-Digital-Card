@@ -200,7 +200,7 @@ export async function createPass(customerId: string): Promise<PassResult> {
         key: "design_version",
         label: "Card Version",
         value: designDate,
-        changeMessage: "Your loyalty card has been updated!",
+        changeMessage: "New loyalty card update!",
       });
     }
   }

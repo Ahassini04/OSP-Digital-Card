@@ -578,16 +578,71 @@ observeCardForFit();
 
 // ── Main preview updater ──
 
+// Sync helpers for the color hex inputs and swatches (used by updateDesignPreview).
+
+function syncHexInput(id, hex) {
+  const el = document.getElementById(id);
+  if (!el || el === document.activeElement) return;
+  const upper = hex.toUpperCase();
+  if (el.value.toUpperCase() !== upper) el.value = upper;
+  el.classList.remove("invalid");
+}
+
+function setSwatchColor(colorInputId, hex) {
+  const colorInput = document.getElementById(colorInputId);
+  if (colorInput) colorInput.parentElement.style.setProperty("--swatch", hex);
+}
+
+const HEX_RE = /^#[0-9a-fA-F]{6}$/;
+
+function wireHexInput(colorInputId, hexInputId) {
+  const hexInput = document.getElementById(hexInputId);
+  const colorInput = document.getElementById(colorInputId);
+  if (!hexInput || !colorInput) return;
+
+  // Color picker → preview + hex input.
+  colorInput.addEventListener("input", () => updateDesignPreview());
+
+  // Typed hex → validate, propagate to color picker, refresh preview.
+  hexInput.addEventListener("input", () => {
+    let v = hexInput.value.trim();
+    if (v && !v.startsWith("#")) v = "#" + v;
+    if (HEX_RE.test(v)) {
+      hexInput.classList.remove("invalid");
+      colorInput.value = v.toLowerCase();
+      updateDesignPreview();
+    } else {
+      hexInput.classList.add("invalid");
+    }
+  });
+
+  // On blur, snap-back to a valid value if the user left junk.
+  hexInput.addEventListener("blur", () => {
+    if (!HEX_RE.test(hexInput.value.trim())) {
+      hexInput.value = colorInput.value.toUpperCase();
+      hexInput.classList.remove("invalid");
+    }
+  });
+}
+
+wireHexInput("design-bg-color", "design-bg-hex");
+wireHexInput("design-fg-color", "design-fg-hex");
+wireHexInput("design-label-color", "design-label-hex");
+
 function updateDesignPreview() {
   markTestQRStale();
   const bgColor = document.getElementById("design-bg-color").value;
   const fgColor = document.getElementById("design-fg-color").value;
   const labelColor = document.getElementById("design-label-color").value;
 
-  // Hex displays
-  document.getElementById("design-bg-hex").textContent = bgColor;
-  document.getElementById("design-fg-hex").textContent = fgColor;
-  document.getElementById("design-label-hex").textContent = labelColor;
+  // Sync hex text inputs (skip when the input is currently focused so the
+  // user's typing isn't overwritten mid-edit) and refresh swatch colors.
+  syncHexInput("design-bg-hex", bgColor);
+  syncHexInput("design-fg-hex", fgColor);
+  syncHexInput("design-label-hex", labelColor);
+  setSwatchColor("design-bg-color", bgColor);
+  setSwatchColor("design-fg-color", fgColor);
+  setSwatchColor("design-label-color", labelColor);
 
   // Front of card colors
   const preview = document.getElementById("wallet-preview");
