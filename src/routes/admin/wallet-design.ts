@@ -54,13 +54,18 @@ router.post("/api/wallet-design/test-pass-qr", requireAuth, async (req: Request,
     const token = crypto.randomUUID();
     testPassTokens.set(token, { expires: Date.now() + 10 * 60 * 1000, design });
 
-    const protocol = req.headers["x-forwarded-proto"] || req.protocol;
-    const host = req.headers["x-forwarded-host"] || req.get("host");
-    const hostStr = Array.isArray(host) ? host[0] : (host || "");
-    const port = hostStr.split(":")[1] || "";
-    const localIp = getLocalIp();
-    const localHost = port ? `${localIp}:${port}` : localIp;
-    const downloadUrl = `${protocol}://${localHost}/admin/api/wallet-design/test-pass?token=${token}`;
+    // Build the download URL from the actual request's host so the QR works
+    // wherever the dashboard is being served from (Railway public URL, ngrok,
+    // LAN IP). Falling back to getLocalIp() only when host is loopback so a
+    // phone scanning a QR while admin runs at localhost can still reach it.
+    const proto = (req.headers["x-forwarded-proto"] as string) || req.protocol;
+    const fwdHost = req.headers["x-forwarded-host"] as string | undefined;
+    const reqHost = fwdHost || req.get("host") || "";
+    const isLoopback = /^(localhost|127\.|\[::1\])/i.test(reqHost);
+    const host = isLoopback
+      ? `${getLocalIp()}${reqHost.includes(":") ? ":" + reqHost.split(":")[1] : ""}`
+      : reqHost;
+    const downloadUrl = `${proto}://${host}/admin/api/wallet-design/test-pass?token=${token}`;
 
     const qrBuffer = await QRCode.toBuffer(downloadUrl, {
       type: "png",
