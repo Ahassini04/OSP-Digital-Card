@@ -517,11 +517,11 @@
 .color-input-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 10px;
-  padding: 6px 10px 6px 6px;
+  padding: 6px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
@@ -530,41 +530,8 @@
   box-shadow: 0 0 0 3px rgba(48, 200, 208, 0.12);
 }
 
-.color-swatch {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  cursor: pointer;
-  flex-shrink: 0;
-  background: var(--swatch, #f0f5fc);
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.15),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
-    0 1px 2px rgba(0, 0, 0, 0.25);
-  transition: transform 0.12s;
-  overflow: hidden;
-}
-
-.color-swatch:hover {
-  transform: scale(1.06);
-}
-
-.color-swatch input[type="color"] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: none;
-  padding: 0;
-  background: transparent;
-  opacity: 0;
-  cursor: pointer;
-}
-
 .color-hex-input {
-  flex: 1;
-  min-width: 0;
+  width: auto;
   background: transparent;
   border: none;
   outline: none;
@@ -573,6 +540,7 @@
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  text-align: center;
   padding: 4px 0;
 }
 
@@ -582,6 +550,25 @@
 
 .color-hex-input.invalid {
   color: #ff6b6b;
+}
+
+/* Coloris swatch sits inside the input on the left — bump its size and
+   restyle so it matches the dashboard's dark capsules. */
+.clr-field button.clr-preview {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.2),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+
+.clr-field input.coloris {
+  padding-left: 38px !important;
+  text-align: left;
 }
 
 /* ── Image Upload ── */
