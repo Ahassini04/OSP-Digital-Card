@@ -5,7 +5,7 @@ import crypto from "crypto";
 import { getSupabase } from "../../models/database";
 import { createPass, addPoints, redeemPoints } from "../../services/passService";
 import { pushUpdateToCustomer } from "../../services/apnsService";
-import { requireAuth } from "./_shared";
+import { requireAuth, checkActionPassword } from "./_shared";
 
 const router = Router();
 
@@ -344,7 +344,7 @@ router.post("/api/members/:id/set-points", requireAuth, async (req: Request, res
   const memberId = req.params.id as string;
   const { points, password, isRedemption } = req.body;
 
-  if (password !== "osppointchange") {
+  if (!checkActionPassword(password, "POINTS_CHANGE_PASSWORD")) {
     return res.status(403).json({ error: "Incorrect password" });
   }
 

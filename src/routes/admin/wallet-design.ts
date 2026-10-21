@@ -8,7 +8,7 @@ import QRCode from "qrcode";
 import { getSupabase } from "../../models/database";
 import { createTestPass } from "../../services/passService";
 import { pushUpdateToAllUsers } from "../../services/apnsService";
-import { requireAuth, getLocalIp, ASSETS_DIR } from "./_shared";
+import { requireAuth, getLocalIp, ASSETS_DIR, checkActionPassword } from "./_shared";
 
 const router = Router();
 
@@ -112,11 +112,19 @@ router.get("/api/wallet-design", requireAuth, async (_req: Request, res: Respons
   });
 });
 
+// Check the design password server-side so the editor gate never ships it.
+router.post("/api/wallet-design/verify-password", requireAuth, (req: Request, res: Response) => {
+  if (!checkActionPassword(req.body.password, "DESIGN_CHANGE_PASSWORD")) {
+    return res.status(403).json({ error: "Incorrect password" });
+  }
+  res.json({ success: true });
+});
+
 // Save the wallet design (password-protected) and push to all active devices.
 router.post("/api/wallet-design", requireAuth, async (req: Request, res: Response) => {
   const { password, ...designFields } = req.body;
 
-  if (password !== "ospdesignchange") {
+  if (!checkActionPassword(password, "DESIGN_CHANGE_PASSWORD")) {
     return res.status(403).json({ error: "Incorrect password" });
   }
 
@@ -162,7 +170,7 @@ router.post("/api/wallet-design", requireAuth, async (req: Request, res: Respons
 router.post("/api/wallet-design/image", requireAuth, async (req: Request, res: Response) => {
   const { password, imageType, imageData } = req.body;
 
-  if (password !== "ospdesignchange") {
+  if (!checkActionPassword(password, "DESIGN_CHANGE_PASSWORD")) {
     return res.status(403).json({ error: "Incorrect password" });
   }
 
@@ -203,7 +211,7 @@ router.post("/api/wallet-design/image", requireAuth, async (req: Request, res: R
 router.delete("/api/wallet-design/image", requireAuth, async (req: Request, res: Response) => {
   const { password, imageType } = req.body;
 
-  if (password !== "ospdesignchange") {
+  if (!checkActionPassword(password, "DESIGN_CHANGE_PASSWORD")) {
     return res.status(403).json({ error: "Incorrect password" });
   }
 
