@@ -65,7 +65,11 @@ WEB_SERVICE_URL=https://your-deployed-domain.com
 SESSION_SECRET=your_session_secret
 ADMIN_USERNAME=admin
 ADMIN_PASSWORD=your_admin_password
+POINTS_CHANGE_PASSWORD=your_points_edit_password
+DESIGN_CHANGE_PASSWORD=your_wallet_design_password
 ```
+
+`POINTS_CHANGE_PASSWORD` confirms manual balance edits and `DESIGN_CHANGE_PASSWORD` unlocks the wallet design editor. If either is unset, that action is refused.
 
 ### 4. Run the server
 

@@ -29,6 +29,17 @@ export function hashPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
 }
 
+// Check a confirmation password (points edits, wallet design) against an env
+// var. Fails closed when the var is unset so a missing config never means "no
+// password". Hashing first gives timingSafeEqual equal-length inputs.
+export function checkActionPassword(provided: unknown, envVar: string): boolean {
+  const expected = process.env[envVar];
+  if (!expected || typeof provided !== "string") return false;
+  const a = crypto.createHash("sha256").update(provided).digest();
+  const b = crypto.createHash("sha256").update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 export async function ensureAdmin(): Promise<void> {
   const supabase = getSupabase();
   const { data: admin } = await supabase

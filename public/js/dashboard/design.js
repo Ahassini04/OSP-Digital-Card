@@ -63,11 +63,16 @@ function showDesignGateError(msg) {
 
 async function loadDesignEditor(pwd) {
   try {
+    const check = await apiFetch("/admin/api/wallet-design/verify-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: pwd }),
+    });
+    if (!check.ok) return showDesignGateError("Incorrect password");
+
     const res = await apiFetch("/admin/api/wallet-design");
     if (!res.ok) return showDesignGateError("Failed to load design");
     const design = await res.json();
-
-    if (pwd !== "ospdesignchange") return showDesignGateError("Incorrect password");
 
     designData = design;
     document.getElementById("design-gate").style.display = "none";
