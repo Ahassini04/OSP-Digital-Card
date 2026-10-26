@@ -83,6 +83,20 @@ function buildClass(design: Record<string, any>): Record<string, any> {
     programName: design.logo_text || design.description,
     hexBackgroundColor: rgbToHex(design.background_color),
     reviewStatus: "UNDER_REVIEW",
+    // Points / Earned / Redeemed row to match the Apple pass. A custom row
+    // replaces Google's default points row, so all three come from each
+    // object's text modules.
+    classTemplateInfo: {
+      cardTemplateOverride: {
+        cardRowTemplateInfos: [{
+          threeItems: {
+            startItem: { firstValue: { fields: [{ fieldPath: "object.textModulesData['points']" }] } },
+            middleItem: { firstValue: { fields: [{ fieldPath: "object.textModulesData['earned']" }] } },
+            endItem: { firstValue: { fields: [{ fieldPath: "object.textModulesData['redeemed']" }] } },
+          },
+        }],
+      },
+    },
   };
   const logo = assetUrl("logo@2x.png");
   if (logo) {
@@ -118,11 +132,12 @@ function buildObject(customer: Record<string, any>, design: Record<string, any>)
         body: resolveTemplate(f.value, customer),
       }));
 
+  // No accountId: Google prints it under the QR code, and members' emails
+  // shouldn't be on the card.
   return {
     id: objectId(customer.id),
     classId: CLASS_ID,
     state: customer.voided ? "INACTIVE" : "ACTIVE",
-    accountId: customer.email || customer.id,
     accountName: customer.name,
     loyaltyPoints: {
       label: headerDefs[0]?.label || "Points",
@@ -132,9 +147,15 @@ function buildObject(customer: Record<string, any>, design: Record<string, any>)
       label: "Earned",
       balance: { int: customer.total_points_earned },
     },
-    // Same payload as the Apple pass, so the dashboard scanner works unchanged.
-    barcode: { type: "QR_CODE", value: `osp-loyalty://${customer.id}` },
-    textModulesData,
+    // Same payload as the Apple pass, so the dashboard scanner works
+    // unchanged. alternateText replaces the raw payload printed under the code.
+    barcode: { type: "QR_CODE", value: `osp-loyalty://${customer.id}`, alternateText: customer.name },
+    textModulesData: [
+      { id: "points", header: headerDefs[0]?.label || "Points", body: `${customer.points_balance}` },
+      { id: "earned", header: "Earned", body: `${customer.total_points_earned}` },
+      { id: "redeemed", header: "Redeemed", body: `${customer.total_points_redeemed}` },
+      ...textModulesData,
+    ],
   };
 }
 
