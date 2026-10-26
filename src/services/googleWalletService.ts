@@ -166,11 +166,7 @@ function signJwt(payload: Record<string, any>): string {
   return `${unsigned}.${signature}`;
 }
 
-// Create (or refresh) the member's Google card and return an
-// "Add to Google Wallet" link for them to open.
-export async function createGoogleSaveUrl(customerId: string): Promise<string> {
-  const [customer, design] = await Promise.all([getCustomer(customerId), getWalletDesign()]);
-
+async function upsertObjectAndSign(customer: Record<string, any>, design: Record<string, any>): Promise<string> {
   await upsertClass(design);
 
   const body = buildObject(customer, design);
@@ -188,6 +184,28 @@ export async function createGoogleSaveUrl(customerId: string): Promise<string> {
     payload: { loyaltyObjects: [{ id: body.id, classId: CLASS_ID }] },
   });
   return `https://pay.google.com/gp/v/save/${token}`;
+}
+
+// Create (or refresh) the member's Google card and return an
+// "Add to Google Wallet" link for them to open.
+export async function createGoogleSaveUrl(customerId: string): Promise<string> {
+  const [customer, design] = await Promise.all([getCustomer(customerId), getWalletDesign()]);
+  return upsertObjectAndSign(customer, design);
+}
+
+// Sample card for previewing the design on an Android phone — the Google
+// counterpart to createTestPass. Never touches the customers table.
+export async function createGoogleTestSaveUrl(designOverride?: Record<string, any>): Promise<string> {
+  const design = designOverride || await getWalletDesign();
+  return upsertObjectAndSign({
+    id: "test-preview",
+    name: "Mohamed Ahmed",
+    email: "mohamed@example.com",
+    points_balance: 42,
+    total_points_earned: 120,
+    total_points_redeemed: 78,
+    voided: false,
+  }, design);
 }
 
 // Push the member's latest points/status to their Google card. Members who
