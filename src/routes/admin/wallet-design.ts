@@ -6,7 +6,7 @@ import path from "path";
 import fs from "fs";
 import QRCode from "qrcode";
 import { getSupabase } from "../../models/database";
-import { createTestPass } from "../../services/passService";
+import { createTestPass, DEFAULT_DESIGN } from "../../services/passService";
 import { pushUpdateToAllUsers } from "../../services/apnsService";
 import { requireAuth, getLocalIp, ASSETS_DIR, checkActionPassword } from "./_shared";
 
@@ -92,24 +92,7 @@ router.get("/api/wallet-design", requireAuth, async (_req: Request, res: Respons
 
   if (error) throw error;
 
-  res.json(data || {
-    foreground_color: "rgb(40, 55, 80)",
-    background_color: "rgb(240, 245, 252)",
-    label_color: "rgb(0, 122, 255)",
-    organization_name: "Orphan Sponsorship Program",
-    description: "OSP Digital Loyalty Card",
-    logo_text: "",
-    header_fields: [{ key: "points", label: "POINTS", value: "{{points_balance}}", changeMessage: "You now have %@ points." }],
-    secondary_fields: [
-      { key: "name", label: "MEMBER", value: "{{name}}" },
-      { key: "earned", label: "EARNED", value: "{{total_points_earned}}" },
-      { key: "redeemed", label: "REDEEMED", value: "{{total_points_redeemed}}" },
-    ],
-    auxiliary_fields: [],
-    back_fields: [{ key: "info", label: "How it works", value: "Earn points with every purchase! Show your QR code and points will be added to your card.\n\nSave up your points and redeem them for rewards." }],
-    barcode_format: "PKBarcodeFormatQR",
-    image_type: "thumbnail",
-  });
+  res.json(data || DEFAULT_DESIGN);
 });
 
 // Check the design password server-side so the editor gate never ships it.

@@ -47,9 +47,9 @@ CREATE TABLE registrations (
 
 CREATE TABLE wallet_design (
   id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  foreground_color TEXT NOT NULL DEFAULT 'rgb(40, 55, 80)',
-  background_color TEXT NOT NULL DEFAULT 'rgb(240, 245, 252)',
-  label_color TEXT NOT NULL DEFAULT 'rgb(0, 122, 255)',
+  foreground_color TEXT NOT NULL DEFAULT 'rgb(255, 255, 255)',
+  background_color TEXT NOT NULL DEFAULT 'rgb(18, 38, 64)',
+  label_color TEXT NOT NULL DEFAULT 'rgb(120, 214, 224)',
   organization_name TEXT NOT NULL DEFAULT 'Orphan Sponsorship Program',
   description TEXT NOT NULL DEFAULT 'OSP Digital Loyalty Card',
   logo_text TEXT NOT NULL DEFAULT '',

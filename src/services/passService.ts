@@ -13,10 +13,11 @@ const WEB_SERVICE_URL = process.env.WEB_SERVICE_URL || "";
 const TEMPLATE_DIR = path.join(process.cwd(), "assets/pass");
 const CERTS_DIR = path.join(process.cwd(), "certs");
 
-const DEFAULT_DESIGN = {
-  foreground_color: "rgb(40, 55, 80)",
-  background_color: "rgb(240, 245, 252)",
-  label_color: "rgb(0, 122, 255)",
+// Deep navy with teal labels to match the OSP logo.
+export const DEFAULT_DESIGN = {
+  foreground_color: "rgb(255, 255, 255)",
+  background_color: "rgb(18, 38, 64)",
+  label_color: "rgb(120, 214, 224)",
   organization_name: "Orphan Sponsorship Program",
   description: "OSP Digital Loyalty Card",
   logo_text: "",
