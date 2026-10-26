@@ -8,6 +8,7 @@ import QRCode from "qrcode";
 import { getSupabase } from "../../models/database";
 import { createTestPass, DEFAULT_DESIGN } from "../../services/passService";
 import { pushUpdateToAllUsers } from "../../services/apnsService";
+import { syncGoogleDesign } from "../../services/googleWalletService";
 import { requireAuth, getLocalIp, ASSETS_DIR, checkActionPassword } from "./_shared";
 
 const router = Router();
@@ -146,6 +147,10 @@ router.post("/api/wallet-design", requireAuth, async (req: Request, res: Respons
     console.error("Failed to push wallet design update:", e);
   }
 
+  syncGoogleDesign().catch((e: any) =>
+    console.error("Google Wallet design sync failed:", e)
+  );
+
   res.json({ success: true, devicesPushed: deviceCount });
 });
 
@@ -186,6 +191,10 @@ router.post("/api/wallet-design/image", requireAuth, async (req: Request, res: R
   } catch (e: any) {
     console.error("Failed to push image update:", e);
   }
+
+  syncGoogleDesign().catch((e: any) =>
+    console.error("Google Wallet design sync failed:", e)
+  );
 
   res.json({ success: true, imageType, devicesPushed: deviceCount });
 });

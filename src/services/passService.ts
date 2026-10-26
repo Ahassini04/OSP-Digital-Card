@@ -33,7 +33,7 @@ export const DEFAULT_DESIGN = {
   image_type: "thumbnail",
 };
 
-async function getWalletDesign(): Promise<Record<string, any>> {
+export async function getWalletDesign(): Promise<Record<string, any>> {
   const supabase = getSupabase();
   const { data } = await supabase
     .from("wallet_design")
@@ -44,7 +44,7 @@ async function getWalletDesign(): Promise<Record<string, any>> {
   return data || DEFAULT_DESIGN;
 }
 
-function resolveTemplate(template: string, customer: Record<string, any>): string {
+export function resolveTemplate(template: string, customer: Record<string, any>): string {
   return template
     .replace(/\{\{points_balance\}\}/g, `${customer.points_balance}`)
     .replace(/\{\{name\}\}/g, customer.name || "")

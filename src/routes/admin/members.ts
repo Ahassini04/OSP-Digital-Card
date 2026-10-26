@@ -5,6 +5,7 @@ import crypto from "crypto";
 import { getSupabase } from "../../models/database";
 import { createPass, addPoints, redeemPoints } from "../../services/passService";
 import { pushUpdateToCustomer } from "../../services/apnsService";
+import { syncGoogleCustomer } from "../../services/googleWalletService";
 import { requireAuth, checkActionPassword } from "./_shared";
 
 const router = Router();
@@ -153,6 +154,10 @@ router.put("/api/members/:id", requireAuth, async (req: Request, res: Response) 
     .eq("id", id)
     .single();
 
+  syncGoogleCustomer(id).catch((e: any) =>
+    console.error("Google Wallet sync failed:", e)
+  );
+
   res.json(updated);
 });
 
@@ -189,6 +194,9 @@ router.delete("/api/members/:id", requireAuth, async (req: Request, res: Respons
 
   pushUpdateToCustomer(id).catch((e: any) =>
     console.error("APNs deactivation push failed:", e)
+  );
+  syncGoogleCustomer(id).catch((e: any) =>
+    console.error("Google Wallet sync failed:", e)
   );
 
   res.json({ success: true });
@@ -231,6 +239,9 @@ router.post("/api/members/:id/reactivate", requireAuth, async (req: Request, res
 
   pushUpdateToCustomer(id).catch((e: any) =>
     console.error("APNs reactivation push failed:", e)
+  );
+  syncGoogleCustomer(id).catch((e: any) =>
+    console.error("Google Wallet sync failed:", e)
   );
 
   res.json({ success: true });
@@ -300,6 +311,9 @@ router.post("/api/members/:id/add-points", requireAuth, async (req: Request, res
     pushUpdateToCustomer(memberId).catch((e: any) =>
       console.error("APNs push failed:", e)
     );
+    syncGoogleCustomer(memberId).catch((e: any) =>
+      console.error("Google Wallet sync failed:", e)
+    );
 
     res.json({ success: true, memberName: customer?.name, ...result });
   } catch (err: any) {
@@ -328,6 +342,9 @@ router.post("/api/members/:id/redeem-points", requireAuth, async (req: Request, 
 
     pushUpdateToCustomer(memberId).catch((e: any) =>
       console.error("APNs push failed:", e)
+    );
+    syncGoogleCustomer(memberId).catch((e: any) =>
+      console.error("Google Wallet sync failed:", e)
     );
 
     res.json({ success: true, memberName: customer?.name, ...result });
@@ -394,6 +411,9 @@ router.post("/api/members/:id/set-points", requireAuth, async (req: Request, res
 
   pushUpdateToCustomer(memberId).catch((e: any) =>
     console.error("APNs push failed:", e)
+  );
+  syncGoogleCustomer(memberId).catch((e: any) =>
+    console.error("Google Wallet sync failed:", e)
   );
 
   const { data: updated } = await supabase

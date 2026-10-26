@@ -4,6 +4,7 @@ import path from "path";
 import QRCode from "qrcode";
 import { getSupabase } from "../models/database";
 import { createPass } from "../services/passService";
+import { isGoogleWalletEnabled, createGoogleSaveUrl } from "../services/googleWalletService";
 
 const router = Router();
 
@@ -134,6 +135,37 @@ router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
     res.send(buffer);
   } catch (err: any) {
     console.error("Pass download error:", err.message);
+    res.status(500).send("Could not generate your loyalty card. Please try again.");
+  }
+});
+
+// Android — redirect to Google's "Add to Google Wallet" page for this member.
+router.get("/api/join/google/:id", async (req: Request, res: Response) => {
+  const customerId = req.params.id as string;
+
+  if (!isGoogleWalletEnabled()) {
+    return res.status(503).send("Android loyalty cards aren't available yet. Please check back soon.");
+  }
+
+  try {
+    const supabase = getSupabase();
+    const { data: customer } = await supabase
+      .from("customers")
+      .select("voided")
+      .eq("id", customerId)
+      .maybeSingle();
+
+    if (!customer) {
+      return res.status(404).send("Member not found.");
+    }
+
+    if (customer.voided) {
+      return res.status(403).send("Your account has been deactivated. Please contact the OSP team to help reactivate your account.");
+    }
+
+    res.redirect(await createGoogleSaveUrl(customerId));
+  } catch (err: any) {
+    console.error("Google Wallet save error:", err.message);
     res.status(500).send("Could not generate your loyalty card. Please try again.");
   }
 });

@@ -69,6 +69,15 @@ POINTS_CHANGE_PASSWORD=your_points_edit_password
 DESIGN_CHANGE_PASSWORD=your_wallet_design_password
 ```
 
+Optional — Google Wallet (Android) cards. Leave these unset to keep Android off; the join page then tells Android users cards aren't available yet:
+
+```
+GOOGLE_WALLET_ISSUER_ID=your_issuer_id
+GOOGLE_WALLET_CREDENTIALS=base64_of_service_account_json
+```
+
+Locally you can instead drop the service account JSON at `certs/google-wallet-key.json`. `WEB_SERVICE_URL` must be set, because Google fetches the card's logo and banner from it.
+
 `POINTS_CHANGE_PASSWORD` confirms manual balance edits and `DESIGN_CHANGE_PASSWORD` unlocks the wallet design editor. If either is unset, that action is refused.
 
 ### 4. Run the server
@@ -166,6 +175,20 @@ npm start
 ├── public/                    # Static web files (CSS, JS)
 └── tsconfig.json
 ```
+
+## Google Wallet (Android)
+
+Android visitors to `/join` are sent to Google's "Add to Google Wallet" page instead of downloading a `.pkpass`. Each member's Google card carries the same `osp-loyalty://<id>` QR code, so the dashboard scanner works for both. Points, deactivation and design changes are synced to Google, and Google pushes them to the phone.
+
+One-time setup:
+
+1. In the [Google Pay & Wallet Console](https://pay.google.com/business/console), create an issuer account and note the **Issuer ID**.
+2. In [Google Cloud Console](https://console.cloud.google.com), create a project, enable the **Google Wallet API**, create a **service account**, and download a JSON key for it.
+3. Back in the Wallet Console, under **Users**, invite the service account's email with **Developer** access.
+4. Set `GOOGLE_WALLET_ISSUER_ID` and `GOOGLE_WALLET_CREDENTIALS` (`base64 -i key.json`).
+5. Until Google approves publishing access, only accounts added as test users in the console can save the card. Request publishing access in the console once you've tested it.
+
+Google's loyalty layout is fixed: background colour, logo, banner (strip image), program name, member name, points and earned total, plus the back-of-card text. Text colour, label colour and custom field layouts are Apple-only.
 
 ## Deployment
 

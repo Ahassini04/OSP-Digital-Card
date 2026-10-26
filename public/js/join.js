@@ -1,5 +1,7 @@
 "use strict";
 
+const isAndroid = /Android/i.test(navigator.userAgent);
+
 function showToast(message, type) {
   const toast = document.getElementById("toast");
   toast.textContent = message;
@@ -46,8 +48,15 @@ document.getElementById("joinForm").addEventListener("submit", async (e) => {
       return showToast(data.error || "Something went wrong", "error");
     }
 
-    // Navigate to the pass download URL — Safari handles .pkpass natively this way
-    window.location.href = "/api/join/pass/" + data.id;
+    // Android gets a Google Wallet card; everyone else the Apple .pkpass,
+    // which Safari handles natively on a direct navigation.
+    if (isAndroid) {
+      window.location.href = "/api/join/google/" + data.id;
+      document.getElementById("success-message").textContent =
+        "Opening Google Wallet now. Tap Save to add your loyalty card.";
+    } else {
+      window.location.href = "/api/join/pass/" + data.id;
+    }
 
     showToast("Loyalty card created successfully!", "success");
     document.getElementById("form-state").classList.add("hide");
