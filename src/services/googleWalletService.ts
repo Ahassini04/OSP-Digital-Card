@@ -17,6 +17,9 @@ const ISSUER_ID = process.env.GOOGLE_WALLET_ISSUER_ID || "";
 const WEB_SERVICE_URL = process.env.WEB_SERVICE_URL || "";
 const API_BASE = "https://walletobjects.googleapis.com/walletobjects/v1";
 const CLASS_ID = `${ISSUER_ID}.${process.env.GOOGLE_WALLET_CLASS_SUFFIX || "osp_loyalty"}`;
+// Separate class for the design editor's "Test on Android" card, so previewing
+// unsaved changes never touches the class real members' cards use.
+const TEST_CLASS_ID = `${CLASS_ID}_test`;
 const KEY_FILE = path.join(process.cwd(), "certs/google-wallet-key.json");
 const ASSETS_DIR = path.join(process.cwd(), "assets/pass");
 
@@ -76,9 +79,9 @@ function assetUrl(file: string): string | null {
   return `${WEB_SERVICE_URL}/assets/pass/${file}?v=${Math.floor(fs.statSync(filePath).mtimeMs)}`;
 }
 
-function buildClass(design: Record<string, any>): Record<string, any> {
+function buildClass(design: Record<string, any>, classId = CLASS_ID): Record<string, any> {
   const loyaltyClass: Record<string, any> = {
-    id: CLASS_ID,
+    id: classId,
     issuerName: design.organization_name,
     programName: design.logo_text || design.description,
     hexBackgroundColor: rgbToHex(design.background_color),
@@ -116,7 +119,7 @@ function objectId(customerId: string): string {
   return `${ISSUER_ID}.${customerId}`;
 }
 
-function buildObject(customer: Record<string, any>, design: Record<string, any>): Record<string, any> {
+function buildObject(customer: Record<string, any>, design: Record<string, any>, classId = CLASS_ID): Record<string, any> {
   const headerDefs = design.header_fields || DEFAULT_DESIGN.header_fields;
   const backDefs = design.back_fields || DEFAULT_DESIGN.back_fields;
 
@@ -136,7 +139,7 @@ function buildObject(customer: Record<string, any>, design: Record<string, any>)
   // shouldn't be on the card.
   return {
     id: objectId(customer.id),
-    classId: CLASS_ID,
+    classId,
     state: customer.voided ? "INACTIVE" : "ACTIVE",
     accountName: customer.name,
     loyaltyPoints: {
@@ -159,9 +162,9 @@ function buildObject(customer: Record<string, any>, design: Record<string, any>)
   };
 }
 
-async function upsertClass(design: Record<string, any>): Promise<void> {
-  const body = buildClass(design);
-  const res = await api("PUT", `/loyaltyClass/${CLASS_ID}`, body);
+async function upsertClass(design: Record<string, any>, classId = CLASS_ID): Promise<void> {
+  const body = buildClass(design, classId);
+  const res = await api("PUT", `/loyaltyClass/${classId}`, body);
   if (res.status === 404) {
     await api("POST", "/loyaltyClass", body);
   }
@@ -187,10 +190,10 @@ function signJwt(payload: Record<string, any>): string {
   return `${unsigned}.${signature}`;
 }
 
-async function upsertObjectAndSign(customer: Record<string, any>, design: Record<string, any>): Promise<string> {
-  await upsertClass(design);
+async function upsertObjectAndSign(customer: Record<string, any>, design: Record<string, any>, classId = CLASS_ID): Promise<string> {
+  await upsertClass(design, classId);
 
-  const body = buildObject(customer, design);
+  const body = buildObject(customer, design, classId);
   const res = await api("POST", "/loyaltyObject", body);
   if (res.status === 409) {
     await api("PUT", `/loyaltyObject/${body.id}`, body);
@@ -202,7 +205,7 @@ async function upsertObjectAndSign(customer: Record<string, any>, design: Record
     typ: "savetowallet",
     iat: Math.floor(Date.now() / 1000),
     origins: WEB_SERVICE_URL ? [new URL(WEB_SERVICE_URL).origin] : [],
-    payload: { loyaltyObjects: [{ id: body.id, classId: CLASS_ID }] },
+    payload: { loyaltyObjects: [{ id: body.id, classId }] },
   });
   return `https://pay.google.com/gp/v/save/${token}`;
 }
@@ -215,18 +218,19 @@ export async function createGoogleSaveUrl(customerId: string): Promise<string> {
 }
 
 // Sample card for previewing the design on an Android phone — the Google
-// counterpart to createTestPass. Never touches the customers table.
+// counterpart to createTestPass. Uses the test class, so unsaved editor
+// changes never reach members' cards, and never touches the customers table.
 export async function createGoogleTestSaveUrl(designOverride?: Record<string, any>): Promise<string> {
   const design = designOverride || await getWalletDesign();
   return upsertObjectAndSign({
-    id: "test-preview",
+    id: "editor-preview",
     name: "Mohamed Ahmed",
     email: "mohamed@example.com",
     points_balance: 42,
     total_points_earned: 120,
     total_points_redeemed: 78,
     voided: false,
-  }, design);
+  }, design, TEST_CLASS_ID);
 }
 
 // Push the member's latest points/status to their Google card. Members who

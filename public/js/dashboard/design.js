@@ -465,6 +465,35 @@ function togglePreviewSide() {
 // ── Test pass QR ──
 
 let testQRGenerated = false;
+let testPlatform = "apple";
+
+const TEST_PLATFORM_TEXT = {
+  apple: {
+    desc: "Scan with your iPhone to download a test pass with the current editor design.",
+    hint: "Scan to download test pass to your phone",
+  },
+  google: {
+    desc: "Scan with an Android phone to add a sample Google Wallet card with the current editor design.",
+    hint: "Scan with an Android phone to add the test card",
+  },
+};
+
+// Switching phone type invalidates the current QR, which points at the
+// other platform's test card.
+function setTestPlatform(platform) {
+  if (platform === testPlatform) return;
+  testPlatform = platform;
+  document.querySelectorAll(".test-pass-platform button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.platform === platform);
+  });
+  document.getElementById("test-pass-desc").textContent = TEST_PLATFORM_TEXT[platform].desc;
+  document.getElementById("test-pass-qr").innerHTML = "";
+  document.getElementById("test-pass-hint").style.display = "none";
+  const btn = document.getElementById("btn-test-pass");
+  btn.textContent = "Generate Test QR";
+  btn.classList.remove("stale");
+  testQRGenerated = false;
+}
 
 function markTestQRStale() {
   if (!testQRGenerated) return;
@@ -486,9 +515,12 @@ async function generateTestPassQR() {
     const res = await apiFetch("/admin/api/wallet-design/test-pass-qr", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: designPassword, design: getCurrentDesign() }),
+      body: JSON.stringify({ password: designPassword, design: getCurrentDesign(), platform: testPlatform }),
     });
-    if (!res.ok) throw new Error("Failed");
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "Failed to generate QR.");
+    }
 
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
@@ -501,13 +533,17 @@ async function generateTestPassQR() {
     img.style.borderRadius = "10px";
     container.appendChild(img);
 
-    hint.textContent = "Scan to download test pass to your phone";
+    hint.textContent = TEST_PLATFORM_TEXT[testPlatform].hint;
     hint.style.display = "";
     btn.textContent = "Generate Test QR";
     btn.classList.remove("stale");
     testQRGenerated = true;
-  } catch {
-    container.innerHTML = '<p style="color: var(--text-dim); font-size: 12px;">Failed to generate QR.</p>';
+  } catch (err) {
+    container.innerHTML = "";
+    const msg = document.createElement("p");
+    msg.style.cssText = "color: var(--text-dim); font-size: 12px;";
+    msg.textContent = err.message;
+    container.appendChild(msg);
     hint.style.display = "none";
   }
 }

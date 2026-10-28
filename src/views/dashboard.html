@@ -212,7 +212,11 @@
             <div class="design-test-pass">
               <div class="card">
                 <div class="card-header"><span>Test on Phone</span></div>
-                <p class="test-pass-desc" id="test-pass-desc">Scan with your phone to download a test pass with the current saved design.</p>
+                <div class="test-pass-platform" role="group" aria-label="Phone type">
+                  <button type="button" class="active" data-platform="apple" onclick="setTestPlatform('apple')">iPhone</button>
+                  <button type="button" data-platform="google" onclick="setTestPlatform('google')">Android</button>
+                </div>
+                <p class="test-pass-desc" id="test-pass-desc">Scan with your iPhone to download a test pass with the current editor design.</p>
                 <div class="test-pass-qr" id="test-pass-qr"></div>
                 <p class="test-pass-hint" id="test-pass-hint" style="display:none">Scan to download test pass to your phone</p>
                 <button class="btn-test-pass" id="btn-test-pass" onclick="generateTestPassQR()">Generate Test QR</button>

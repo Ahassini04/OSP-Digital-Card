@@ -8,7 +8,7 @@ import QRCode from "qrcode";
 import { getSupabase } from "../../models/database";
 import { createTestPass, DEFAULT_DESIGN } from "../../services/passService";
 import { pushUpdateToAllUsers } from "../../services/apnsService";
-import { syncGoogleDesign } from "../../services/googleWalletService";
+import { syncGoogleDesign, createGoogleTestSaveUrl, isGoogleWalletEnabled } from "../../services/googleWalletService";
 import { requireAuth, getLocalIp, ASSETS_DIR, checkActionPassword } from "./_shared";
 
 const router = Router();
@@ -43,12 +43,36 @@ router.get("/api/wallet-design/test-pass", async (req: Request, res: Response) =
   }
 });
 
-// Generate a QR for the test-pass download URL using the current editor design.
+// Android test card by token — redirects to Google's "Add to Google Wallet".
+router.get("/api/wallet-design/test-pass-google", async (req: Request, res: Response) => {
+  const token = req.query.token as string;
+  const entry = token ? testPassTokens.get(token) : undefined;
+  if (!entry || Date.now() > entry.expires) {
+    if (entry) testPassTokens.delete(token);
+    res.status(403).send("This test link has expired. Generate a new QR in the design editor.");
+    return;
+  }
+  try {
+    res.redirect(await createGoogleTestSaveUrl(entry.design));
+  } catch (err: any) {
+    console.error("Google test card error:", err);
+    res.status(500).send("Failed to generate test card: " + err.message);
+  }
+});
+
+// Generate a QR for the test-pass download URL using the current editor
+// design. platform "google" links to the Android test card instead.
 router.post("/api/wallet-design/test-pass-qr", requireAuth, async (req: Request, res: Response) => {
   try {
     const design = req.body.design;
     if (!design) {
       res.status(400).json({ error: "Missing design data" });
+      return;
+    }
+
+    const isGoogle = req.body.platform === "google";
+    if (isGoogle && !isGoogleWalletEnabled()) {
+      res.status(503).json({ error: "Google Wallet isn't set up on this server" });
       return;
     }
 
@@ -66,7 +90,8 @@ router.post("/api/wallet-design/test-pass-qr", requireAuth, async (req: Request,
     const host = isLoopback
       ? `${getLocalIp()}${reqHost.includes(":") ? ":" + reqHost.split(":")[1] : ""}`
       : reqHost;
-    const downloadUrl = `${proto}://${host}/admin/api/wallet-design/test-pass?token=${token}`;
+    const route = isGoogle ? "test-pass-google" : "test-pass";
+    const downloadUrl = `${proto}://${host}/admin/api/wallet-design/${route}?token=${token}`;
 
     const qrBuffer = await QRCode.toBuffer(downloadUrl, {
       type: "png",

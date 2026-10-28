@@ -365,6 +365,34 @@
   font-size: 14px;
 }
 
+.test-pass-platform {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.test-pass-platform button {
+  flex: 1;
+  padding: 5px 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.test-pass-platform button.active {
+  background: rgba(48, 200, 208, 0.15);
+  color: var(--teal);
+}
+
 .test-pass-desc {
   font-size: 11px;
   color: var(--text-dim);
