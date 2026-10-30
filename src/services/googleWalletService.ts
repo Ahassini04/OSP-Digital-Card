@@ -72,11 +72,13 @@ function rgbToHex(rgb: string): string {
 }
 
 // Google fetches images by URL and caches them, so version the URL by the
-// file's modified time — a new upload gets a new URL.
+// file's content: a new upload gets a new URL, but a redeploy doesn't, which
+// would make Google show a placeholder while it re-downloads the same image.
 function assetUrl(file: string): string | null {
   const filePath = path.join(ASSETS_DIR, file);
   if (!fs.existsSync(filePath)) return null;
-  return `${WEB_SERVICE_URL}/assets/pass/${file}?v=${Math.floor(fs.statSync(filePath).mtimeMs)}`;
+  const hash = crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex").slice(0, 12);
+  return `${WEB_SERVICE_URL}/assets/pass/${file}?v=${hash}`;
 }
 
 function buildClass(design: Record<string, any>, classId = CLASS_ID): Record<string, any> {

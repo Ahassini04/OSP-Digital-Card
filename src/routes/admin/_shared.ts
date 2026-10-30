@@ -7,7 +7,6 @@ import os from "os";
 import { getSupabase } from "../../models/database";
 
 export const VIEWS_DIR = path.join(process.cwd(), "src/views");
-export const ASSETS_DIR = path.join(process.cwd(), "assets/pass");
 
 // Cache-bust dashboard assets on every server start so browsers don't keep
 // stale dashboard.css / dashboard.js after a deploy.

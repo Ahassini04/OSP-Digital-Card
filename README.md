@@ -199,4 +199,6 @@ The app is designed to deploy on **Railway** ($1/month) with a **Supabase** free
 3. Set all environment variables (including base64-encoded certs)
 4. Railway builds with `npm run build` and starts with `npm start`
 
+Images uploaded in the design editor are kept in a private Supabase Storage bucket (`pass-images`, created automatically) and copied back to `assets/pass` at startup, because Railway's disk is wiped on every deploy. The defaults in `assets/pass` are used for anything not in the bucket, so removing an uploaded logo or icon brings the bundled one back after the next deploy.
+
 Set up a cron job to ping `/api/health` every few days to prevent the Supabase free-tier database from sleeping.

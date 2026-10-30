@@ -4,6 +4,7 @@ import cookieSession from "cookie-session";
 import path from "path";
 import crypto from "crypto";
 import { getSupabase } from "./models/database";
+import { restoreImages } from "./services/imageStore";
 import customersRouter from "./routes/customers";
 import adminRouter from "./routes/admin";
 import walletRouter from "./routes/wallet";
@@ -55,9 +56,16 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
-app.listen(PORT, () => {
-  console.log(`OSP Digital Stamp server running on http://localhost:${PORT}`);
-  console.log(`Admin dashboard: http://localhost:${PORT}/admin`);
-});
+// Bring uploaded card images back before taking traffic. A failure is logged,
+// not fatal: the site should still start, falling back to the bundled images.
+restoreImages()
+  .then((count) => console.log(`Restored ${count} card image files`))
+  .catch((err) => console.error("Could not restore card images:", err))
+  .finally(() => {
+    app.listen(PORT, () => {
+      console.log(`OSP Digital Stamp server running on http://localhost:${PORT}`);
+      console.log(`Admin dashboard: http://localhost:${PORT}/admin`);
+    });
+  });
 
 export default app;

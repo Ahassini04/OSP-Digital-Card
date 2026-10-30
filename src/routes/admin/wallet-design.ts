@@ -2,14 +2,13 @@
 
 import { Router, Request, Response } from "express";
 import crypto from "crypto";
-import path from "path";
-import fs from "fs";
 import QRCode from "qrcode";
 import { getSupabase } from "../../models/database";
 import { createTestPass, DEFAULT_DESIGN } from "../../services/passService";
 import { pushUpdateToAllUsers } from "../../services/apnsService";
 import { syncGoogleDesign, createGoogleTestSaveUrl, isGoogleWalletEnabled } from "../../services/googleWalletService";
-import { requireAuth, getLocalIp, ASSETS_DIR, checkActionPassword } from "./_shared";
+import { saveImage, removeImage } from "../../services/imageStore";
+import { requireAuth, getLocalIp, checkActionPassword } from "./_shared";
 
 const router = Router();
 
@@ -203,12 +202,12 @@ router.post("/api/wallet-design/image", requireAuth, async (req: Request, res: R
 
   const buffer = Buffer.from(match[1], "base64");
 
-  // Write both 1x and 2x versions (passkit-generator picks the right one per device).
-  const file1x = path.join(ASSETS_DIR, `${imageType}.png`);
-  const file2x = path.join(ASSETS_DIR, `${imageType}@2x.png`);
-
-  fs.writeFileSync(file1x, buffer);
-  fs.writeFileSync(file2x, buffer);
+  try {
+    await saveImage(imageType, buffer);
+  } catch (e: any) {
+    console.error("Failed to store image:", e);
+    return res.status(500).json({ error: "Could not save the image. Please try again." });
+  }
 
   let deviceCount = 0;
   try {
@@ -237,11 +236,12 @@ router.delete("/api/wallet-design/image", requireAuth, async (req: Request, res:
     return res.status(400).json({ error: "Invalid image type" });
   }
 
-  const file1x = path.join(ASSETS_DIR, `${imageType}.png`);
-  const file2x = path.join(ASSETS_DIR, `${imageType}@2x.png`);
-
-  if (fs.existsSync(file1x)) fs.unlinkSync(file1x);
-  if (fs.existsSync(file2x)) fs.unlinkSync(file2x);
+  try {
+    await removeImage(imageType);
+  } catch (e: any) {
+    console.error("Failed to delete image:", e);
+    return res.status(500).json({ error: "Could not delete the image. Please try again." });
+  }
 
   res.json({ success: true, imageType });
 });
