@@ -5,7 +5,6 @@ import path from "path";
 import crypto from "crypto";
 import { getSupabase } from "./models/database";
 import { restoreImages } from "./services/imageStore";
-import customersRouter from "./routes/customers";
 import adminRouter from "./routes/admin";
 import walletRouter from "./routes/wallet";
 import joinRouter from "./routes/join";
@@ -31,7 +30,6 @@ app.use(
 app.use(express.static(path.join(process.cwd(), "public")));
 app.use("/assets/pass", express.static(path.join(process.cwd(), "assets/pass")));
 
-app.use("/api/customers", customersRouter);
 app.use("/admin", adminRouter);
 app.use(walletRouter);
 app.use(joinRouter);

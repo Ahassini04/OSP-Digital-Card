@@ -10,6 +10,31 @@ const router = Router();
 
 const VIEWS_DIR = path.join(process.cwd(), "src/views");
 
+// Card download links are signed and short-lived, so a member's ID on its own
+// (which is printed in their QR code) can't be used to fetch their card.
+const LINK_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
+const LINK_LIFETIME_MS = 15 * 60 * 1000;
+
+function linkSignature(customerId: string, expires: string): string {
+  return crypto.createHmac("sha256", LINK_SECRET).update(`${customerId}.${expires}`).digest("hex");
+}
+
+function createLinkToken(customerId: string): string {
+  const expires = String(Date.now() + LINK_LIFETIME_MS);
+  return `${expires}.${linkSignature(customerId, expires)}`;
+}
+
+function isValidLinkToken(customerId: string, token: unknown): boolean {
+  if (typeof token !== "string") return false;
+  const [expires, signature] = token.split(".");
+  if (!expires || !signature || Date.now() > Number(expires)) return false;
+  const expected = Buffer.from(linkSignature(customerId, expires));
+  const provided = Buffer.from(signature);
+  return expected.length === provided.length && crypto.timingSafeEqual(expected, provided);
+}
+
+const EXPIRED_LINK_MESSAGE = "This link has expired. Please go back to the sign-up page and enter your details again.";
+
 // Serve the join page
 router.get("/join", (_req: Request, res: Response) => {
   res.sendFile(path.join(VIEWS_DIR, "join.html"));
@@ -82,7 +107,7 @@ router.post("/api/join", async (req: Request, res: Response) => {
     }
 
     // No active wallet — allow re-download
-    return res.json({ id: existing.id });
+    return res.json({ id: existing.id, token: createLinkToken(existing.id) });
   }
 
   const id = crypto.randomUUID();
@@ -99,7 +124,7 @@ router.post("/api/join", async (req: Request, res: Response) => {
       throw insertErr;
     }
 
-    res.json({ id });
+    res.json({ id, token: createLinkToken(id) });
   } catch (err: any) {
     console.error("Join error:", err.message);
     res.status(500).json({ error: "Could not create your loyalty card. Please try again." });
@@ -109,6 +134,10 @@ router.post("/api/join", async (req: Request, res: Response) => {
 // Download pass — Safari needs a direct GET navigation to handle .pkpass files
 router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
   const customerId = req.params.id as string;
+
+  if (!isValidLinkToken(customerId, req.query.token)) {
+    return res.status(403).send(EXPIRED_LINK_MESSAGE);
+  }
 
   try {
     // Block pass download if member is deactivated
@@ -142,6 +171,10 @@ router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
 // Android — redirect to Google's "Add to Google Wallet" page for this member.
 router.get("/api/join/google/:id", async (req: Request, res: Response) => {
   const customerId = req.params.id as string;
+
+  if (!isValidLinkToken(customerId, req.query.token)) {
+    return res.status(403).send(EXPIRED_LINK_MESSAGE);
+  }
 
   if (!isGoogleWalletEnabled()) {
     return res.status(503).send("Android loyalty cards aren't available yet. Please check back soon.");

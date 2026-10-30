@@ -109,18 +109,6 @@ npm start
 | GET | `/api/invite-qr` | Generate a QR code PNG linking to the join page |
 | GET | `/api/health` | Health check (also pings the database) |
 
-### Customer API
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/customers/register` | Register a new customer |
-| GET | `/api/customers/:id` | Get customer info |
-| GET | `/api/customers` | List all customers |
-| GET | `/api/customers/lookup/:identifier` | Look up by phone or email |
-| POST | `/api/customers/:id/add-points` | Add points |
-| POST | `/api/customers/:id/redeem-points` | Redeem points |
-| POST | `/api/customers/:id/pass` | Generate & download .pkpass |
-
 ### Admin API (requires login)
 
 | Method | Endpoint | Description |
@@ -154,7 +142,6 @@ npm start
 │   ├── types.ts               # Shared TypeScript types
 │   ├── routes/
 │   │   ├── admin.ts           # Admin dashboard & member management
-│   │   ├── customers.ts       # Customer registration & lookup
 │   │   ├── stamps.ts          # Points add/redeem & pass download
 │   │   ├── join.ts            # Public self-service join flow
 │   │   └── wallet.ts          # Apple Wallet web service protocol
