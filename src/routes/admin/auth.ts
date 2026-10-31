@@ -39,7 +39,9 @@ router.get("/login", (_req: Request, res: Response) => {
 });
 
 router.post("/api/login", (req: Request, res: Response) => {
-  const ip = req.ip || "unknown";
+  // Railway sets X-Real-IP itself. X-Forwarded-For can't be used here because a
+  // client can send its own value and get a fresh count on every attempt.
+  const ip = req.get("x-real-ip") || req.ip || "unknown";
   if (isLockedOut(ip)) {
     return res.status(429).json({ error: "Too many failed attempts. Please try again in 15 minutes." });
   }
