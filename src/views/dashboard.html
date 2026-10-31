@@ -242,6 +242,7 @@
             <div class="card design-editor-card">
               <div class="card-header"><span>Edit Design</span></div>
             <div class="design-form">
+              <p class="iphone-only-note">Settings marked <span class="iphone-only">iPhone only</span> don't change the Android card.</p>
 
               <!-- ── Colors ── -->
               <h4 class="design-section-title">Colors</h4>
@@ -255,7 +256,7 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label>Text</label>
+                  <label>Text <span class="iphone-only">iPhone only</span></label>
                   <div class="color-input-wrap">
                     <input type="color" id="design-fg-color" value="#283750" hidden>
                     <button type="button" class="cp-swatch" data-color-input="design-fg-color" data-hex-input="design-fg-hex" aria-label="Open color picker"></button>
@@ -263,7 +264,7 @@
                   </div>
                 </div>
                 <div class="form-group">
-                  <label>Labels</label>
+                  <label>Labels <span class="iphone-only">iPhone only</span></label>
                   <div class="color-input-wrap">
                     <input type="color" id="design-label-color" value="#007aff" hidden>
                     <button type="button" class="cp-swatch" data-color-input="design-label-color" data-hex-input="design-label-hex" aria-label="Open color picker"></button>
@@ -287,7 +288,7 @@
                   <input type="file" id="file-logo" accept="image/*" style="display:none" onchange="handleImageUpload('logo',this)">
                 </div>
                 <div class="image-upload-card">
-                  <label>Icon</label>
+                  <label>Icon <span class="iphone-only">iPhone only</span></label>
                   <span class="image-desc">Notifications &amp; lock screen — 29 × 29 px</span>
                   <div class="image-upload-box" id="upload-icon" onclick="document.getElementById('file-icon').click()">
                     <img id="img-preview-icon" src="/assets/pass/icon@2x.png" alt="Icon">
@@ -330,7 +331,7 @@
               </div>
               <div class="form-group">
                 <label>
-                  Push Notification Message
+                  Push Notification Message <span class="iphone-only">iPhone only</span>
                   <span class="info-trigger"><span class="info-icon">i</span><span class="info-tooltip">Sent as a push notification on the user's lock screen whenever a header field value changes (e.g. when points are added or redeemed). Use <strong>%@</strong> as a placeholder for the new value. Leave blank to disable.</span></span>
                   <span class="field-hint">(%@ = new value, optional)</span>
                 </label>
@@ -340,14 +341,14 @@
               <!-- ── Header Fields ── -->
               <h4 class="design-section-title">
                 Header Fields
-                <span class="field-hint">(top right of pass, max 2)</span>
+                <span class="field-hint">(top right of pass, max 2. Android only uses the first label)</span>
               </h4>
               <div id="header-fields-list" class="dynamic-fields-list"></div>
               <button class="btn-add-field" id="btn-add-header" onclick="addField('header')">+ Add Header Field</button>
 
               <!-- ── Secondary Fields ── -->
               <h4 class="design-section-title">
-                Secondary Fields
+                Secondary Fields <span class="iphone-only">iPhone only</span>
                 <span class="field-hint">(below image, max 4)</span>
               </h4>
               <div id="secondary-fields-list" class="dynamic-fields-list"></div>
