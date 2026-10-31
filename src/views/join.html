@@ -21,11 +21,11 @@
       <form id="joinForm">
         <div class="form-group">
           <label for="name">Full Name</label>
-          <input class="form-input" type="text" id="name" placeholder="e.g. Jane Doe" required>
+          <input class="form-input" type="text" id="name" placeholder="e.g. Jane Doe" maxlength="100" required>
         </div>
         <div class="form-group">
           <label for="email">Email Address</label>
-          <input class="form-input" type="email" id="email" placeholder="e.g. jane@email.com" required>
+          <input class="form-input" type="email" id="email" placeholder="e.g. jane@email.com" maxlength="254" required>
         </div>
         <button type="submit" class="btn-accent" id="btn-join">Get My Loyalty Card</button>
       </form>
@@ -37,7 +37,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
         </svg>
       </div>
-      <h2>You're all set!</h2>
+      <h2 id="success-title">You're all set!</h2>
       <p id="success-message">Your loyalty card is downloading now. Open it to add it to Apple Wallet.</p>
       <p class="hint">Show your QR code to the barista each time you visit.</p>
     </div>

@@ -3,7 +3,7 @@ import "cookie-session";
 declare global {
   namespace CookieSessionInterfaces {
     interface CookieSessionObject {
-      admin?: { id: number; username: string };
+      admin?: { username: string };
     }
   }
 }

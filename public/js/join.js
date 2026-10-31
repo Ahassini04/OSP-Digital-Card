@@ -50,6 +50,16 @@ document.getElementById("joinForm").addEventListener("submit", async (e) => {
 
     // Android gets a Google Wallet card; everyone else the Apple .pkpass,
     // which Safari handles natively on a direct navigation.
+    // Already a member: the card goes to their inbox, not this browser.
+    if (data.emailSent) {
+      document.getElementById("success-title").textContent = "Check your email";
+      document.getElementById("success-message").textContent =
+        "This email already has a loyalty card. We've sent a link to it. Open the link on your phone to get your card.";
+      document.getElementById("form-state").classList.add("hide");
+      document.getElementById("success-state").classList.add("show");
+      return;
+    }
+
     const query = "?token=" + encodeURIComponent(data.token);
     if (isAndroid) {
       window.location.href = "/api/join/google/" + data.id + query;

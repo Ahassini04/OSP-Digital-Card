@@ -5,35 +5,47 @@ import QRCode from "qrcode";
 import { getSupabase } from "../models/database";
 import { createPass } from "../services/passService";
 import { isGoogleWalletEnabled, createGoogleSaveUrl } from "../services/googleWalletService";
+import { sendCardLinkEmail } from "../services/emailService";
 
 const router = Router();
 
 const VIEWS_DIR = path.join(process.cwd(), "src/views");
+const WEB_SERVICE_URL = process.env.WEB_SERVICE_URL || "http://localhost:3000";
 
-// Card download links are signed and short-lived, so a member's ID on its own
-// (which is printed in their QR code) can't be used to fetch their card.
+// Card links are signed and short-lived, so a member's ID on its own (which is
+// printed in their QR code) can't be used to fetch their card. "download"
+// tokens go straight to the card; "email" tokens are the longer-lived ones sent
+// to a member's inbox and can't be used on the download routes directly.
 const LINK_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
-const LINK_LIFETIME_MS = 15 * 60 * 1000;
+const LINK_LIFETIME_MS = { download: 15 * 60 * 1000, email: 30 * 60 * 1000 };
+type LinkPurpose = keyof typeof LINK_LIFETIME_MS;
 
-function linkSignature(customerId: string, expires: string): string {
-  return crypto.createHmac("sha256", LINK_SECRET).update(`${customerId}.${expires}`).digest("hex");
+function linkSignature(purpose: LinkPurpose, customerId: string, expires: string): string {
+  return crypto.createHmac("sha256", LINK_SECRET).update(`${purpose}.${customerId}.${expires}`).digest("hex");
 }
 
-function createLinkToken(customerId: string): string {
-  const expires = String(Date.now() + LINK_LIFETIME_MS);
-  return `${expires}.${linkSignature(customerId, expires)}`;
+function createLinkToken(purpose: LinkPurpose, customerId: string): string {
+  const expires = String(Date.now() + LINK_LIFETIME_MS[purpose]);
+  return `${expires}.${linkSignature(purpose, customerId, expires)}`;
 }
 
-function isValidLinkToken(customerId: string, token: unknown): boolean {
+function isValidLinkToken(purpose: LinkPurpose, customerId: string, token: unknown): boolean {
   if (typeof token !== "string") return false;
   const [expires, signature] = token.split(".");
   if (!expires || !signature || Date.now() > Number(expires)) return false;
-  const expected = Buffer.from(linkSignature(customerId, expires));
+  const expected = Buffer.from(linkSignature(purpose, customerId, expires));
   const provided = Buffer.from(signature);
   return expected.length === provided.length && crypto.timingSafeEqual(expected, provided);
 }
 
+const MAX_NAME_LENGTH = 100;
+const MAX_EMAIL_LENGTH = 254;
+
 const EXPIRED_LINK_MESSAGE = "This link has expired. Please go back to the sign-up page and enter your details again.";
+
+// Stops the join form being used to flood someone's inbox.
+const EMAIL_COOLDOWN_MS = 2 * 60 * 1000;
+const lastEmailSent = new Map<string, number>();
 
 // Serve the join page
 router.get("/join", (_req: Request, res: Response) => {
@@ -64,6 +76,13 @@ router.post("/api/join", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Name and email are required" });
   }
 
+  if (
+    typeof name !== "string" || typeof email !== "string" ||
+    name.length > MAX_NAME_LENGTH || email.length > MAX_EMAIL_LENGTH
+  ) {
+    return res.status(400).json({ error: "Please enter a shorter name and email" });
+  }
+
   // Basic email validation
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email)) {
@@ -88,26 +107,24 @@ router.post("/api/join", async (req: Request, res: Response) => {
       });
     }
 
-    // Check if they have an active wallet (device registrations)
-    const { data: passes } = await supabase
-      .from("passes")
-      .select("serial_number")
-      .eq("customer_id", existing.id);
-
-    if (passes && passes.length > 0) {
-      const serialNumbers = passes.map((p) => p.serial_number);
-      const { count } = await supabase
-        .from("registrations")
-        .select("*", { count: "exact", head: true })
-        .in("serial_number", serialNumbers);
-
-      if (count && count > 0) {
-        return res.status(409).json({ error: "A loyalty card is already active with this email" });
-      }
+    // Anyone can type an email address, so an existing member's card only ever
+    // goes to their inbox. The name in the email comes from their record, not
+    // the form, so the form can't be used to put text in someone's inbox.
+    const lastSent = lastEmailSent.get(normalizedEmail);
+    if (lastSent && Date.now() - lastSent < EMAIL_COOLDOWN_MS) {
+      return res.json({ emailSent: true });
     }
 
-    // No active wallet — allow re-download
-    return res.json({ id: existing.id, token: createLinkToken(existing.id) });
+    try {
+      const token = createLinkToken("email", existing.id);
+      const link = `${WEB_SERVICE_URL}/join/confirm/${existing.id}?token=${token}`;
+      await sendCardLinkEmail(normalizedEmail, existing.name, link);
+      lastEmailSent.set(normalizedEmail, Date.now());
+      return res.json({ emailSent: true });
+    } catch (err: any) {
+      console.error("Card link email failed:", err.message);
+      return res.status(503).json({ error: "We couldn't send your confirmation email. Please try again in a few minutes." });
+    }
   }
 
   const id = crypto.randomUUID();
@@ -124,18 +141,37 @@ router.post("/api/join", async (req: Request, res: Response) => {
       throw insertErr;
     }
 
-    res.json({ id, token: createLinkToken(id) });
+    res.json({ id, token: createLinkToken("download", id) });
   } catch (err: any) {
     console.error("Join error:", err.message);
     res.status(500).json({ error: "Could not create your loyalty card. Please try again." });
   }
 });
 
+// Link from the confirmation email — sends the phone to the right kind of card.
+router.get("/join/confirm/:id", (req: Request, res: Response) => {
+  const customerId = req.params.id as string;
+
+  if (!isValidLinkToken("email", customerId, req.query.token)) {
+    return res.status(403).send(EXPIRED_LINK_MESSAGE);
+  }
+
+  const userAgent = req.get("user-agent") || "";
+  const query = `?token=${createLinkToken("download", customerId)}`;
+  if (/Android/i.test(userAgent)) {
+    return res.redirect(`/api/join/google/${customerId}${query}`);
+  }
+  if (/iPhone|iPad|iPod/i.test(userAgent)) {
+    return res.redirect(`/api/join/pass/${customerId}${query}`);
+  }
+  res.send("Please open this link on your phone to add your loyalty card.");
+});
+
 // Download pass — Safari needs a direct GET navigation to handle .pkpass files
 router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
   const customerId = req.params.id as string;
 
-  if (!isValidLinkToken(customerId, req.query.token)) {
+  if (!isValidLinkToken("download", customerId, req.query.token)) {
     return res.status(403).send(EXPIRED_LINK_MESSAGE);
   }
 
@@ -172,7 +208,7 @@ router.get("/api/join/pass/:id", async (req: Request, res: Response) => {
 router.get("/api/join/google/:id", async (req: Request, res: Response) => {
   const customerId = req.params.id as string;
 
-  if (!isValidLinkToken(customerId, req.query.token)) {
+  if (!isValidLinkToken("download", customerId, req.query.token)) {
     return res.status(403).send(EXPIRED_LINK_MESSAGE);
   }
 

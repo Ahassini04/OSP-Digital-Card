@@ -78,7 +78,16 @@ GOOGLE_WALLET_CREDENTIALS=base64_of_service_account_json
 
 Locally you can instead drop the service account JSON at `certs/google-wallet-key.json`. `WEB_SERVICE_URL` must be set, because Google fetches the card's logo and banner from it.
 
-`POINTS_CHANGE_PASSWORD` confirms manual balance edits and `DESIGN_CHANGE_PASSWORD` unlocks the wallet design editor. If either is unset, that action is refused.
+Required for card re-downloads. If someone enters an email that's already registered, their card link is emailed to them rather than shown in the browser. Railway blocks SMTP on the Hobby plan, so this goes through the Google Apps Script in `scripts/send-card-email.gs`. Deploy it as a web app from the mailbox that should send the email (execute as "Me", access "Anyone"), with `SECRET` set to the same value as `EMAIL_SCRIPT_SECRET`:
+
+```
+EMAIL_SCRIPT_URL=your_apps_script_web_app_url
+EMAIL_SCRIPT_SECRET=a_long_random_secret
+```
+
+`ADMIN_USERNAME` and `ADMIN_PASSWORD` are the dashboard login, so changing them takes effect on the next deploy. `POINTS_CHANGE_PASSWORD` confirms manual balance edits and `DESIGN_CHANGE_PASSWORD` unlocks the wallet design editor. If any of these passwords is unset, that action is refused.
+
+Dashboard logins last 12 hours. To sign everyone out sooner, for example after losing a phone, change `SESSION_SECRET`.
 
 ### 4. Run the server
 

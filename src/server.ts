@@ -12,16 +12,21 @@ import joinRouter from "./routes/join";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Railway's proxy sits in front of the app; without this every visitor would
+// look like the same IP to the login limit.
+app.set("trust proxy", 1);
+
 app.use(express.json({ limit: "10mb" }));
 
 // cookie-session keeps the session payload signed in the cookie itself, so it
-// survives server restarts (Railway idle scaling, redeploys). The 7-day cookie
-// is the source of truth — no in-memory store to wipe.
+// survives server restarts (Railway idle scaling, redeploys). The 12-hour cookie
+// is the source of truth — no in-memory store to wipe, so changing SESSION_SECRET
+// is what signs everyone out at once.
 app.use(
   cookieSession({
     name: "session",
     keys: [process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex")],
-    maxAge: 7 * 24 * 60 * 60 * 1000,
+    maxAge: 12 * 60 * 60 * 1000,
     httpOnly: true,
     sameSite: "lax",
   })

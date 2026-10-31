@@ -81,6 +81,12 @@ function filterMembers() {
   );
 }
 
+// Names and emails come from the public sign-up form, so the row buttons only
+// carry the member's ID. Modals look the rest up here and escape it themselves.
+function findMember(id) {
+  return allMembers.find((m) => m.id === id);
+}
+
 function renderMembers(members) {
   const tbody = document.getElementById("members-table");
   tbody.innerHTML = members
@@ -102,19 +108,19 @@ function renderMembers(members) {
         <td>
           ${m.voided ? `
           <div class="actions-cell">
-            <button class="btn-icon reactivate" title="Reactivate" onclick='reactivateMember("${m.id}", ${JSON.stringify(esc(m.name))})'>
+            <button class="btn-icon reactivate" title="Reactivate" onclick="reactivateMember('${m.id}')">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
             </button>
           </div>
           ` : `
           <div class="actions-cell">
-            <button class="btn-icon" title="Edit Points" onclick='openPointsModal("${m.id}", ${JSON.stringify(esc(m.name))}, ${m.points_balance})'>
+            <button class="btn-icon" title="Edit Points" onclick="openPointsModal('${m.id}')">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M6 12h12"/></svg>
             </button>
-            <button class="btn-icon" title="Edit" onclick='openEditModal("${m.id}", ${JSON.stringify(esc(m.name))}, ${JSON.stringify(esc(m.email || ""))})'>
+            <button class="btn-icon" title="Edit" onclick="openEditModal('${m.id}')">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
-            <button class="btn-icon danger" title="Delete" onclick='openDeleteModal("${m.id}", ${JSON.stringify(esc(m.name))})'>
+            <button class="btn-icon danger" title="Delete" onclick="openDeleteModal('${m.id}')">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
@@ -127,7 +133,8 @@ function renderMembers(members) {
 
 // ── Edit Modal ──
 
-function openEditModal(id, name, email) {
+function openEditModal(id) {
+  const { name, email } = findMember(id);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
   overlay.id = "modal-overlay";
@@ -137,11 +144,11 @@ function openEditModal(id, name, email) {
       <div class="dashboard-form">
         <div class="form-group">
           <label>Name</label>
-          <input type="text" class="form-input" id="edit-name" value="${name}">
+          <input type="text" class="form-input" id="edit-name" value="${esc(name)}">
         </div>
         <div class="form-group">
           <label>Email</label>
-          <input type="email" class="form-input" id="edit-email" value="${email}">
+          <input type="email" class="form-input" id="edit-email" value="${esc(email)}">
         </div>
       </div>
       <div class="modal-actions">
@@ -177,7 +184,8 @@ async function saveMember(id) {
 
 // ── Points Modal ──
 
-function openPointsModal(id, name, currentPoints) {
+function openPointsModal(id) {
+  const { name, points_balance: currentPoints } = findMember(id);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
   overlay.id = "modal-overlay";
@@ -185,7 +193,7 @@ function openPointsModal(id, name, currentPoints) {
     <div class="modal">
       <h3>Edit Points</h3>
       <p style="color: var(--text-dim); font-size: 14px; margin-bottom: 16px;">
-        Adjust points for <strong style="color: var(--text);">${name}</strong>
+        Adjust points for <strong style="color: var(--text);">${esc(name)}</strong>
       </p>
       <div class="dashboard-form">
         <div class="form-group">
@@ -299,7 +307,8 @@ async function savePoints(id) {
 
 // ── Delete Modal ──
 
-function openDeleteModal(id, name) {
+function openDeleteModal(id) {
+  const { name } = findMember(id);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
   overlay.id = "modal-overlay";
@@ -307,7 +316,7 @@ function openDeleteModal(id, name) {
     <div class="modal">
       <h3>Delete Member</h3>
       <p style="color: var(--text-dim); font-size: 14px; margin-bottom: 8px;">
-        Are you sure you want to deactivate <strong style="color: var(--text);">${name}</strong>?
+        Are you sure you want to deactivate <strong style="color: var(--text);">${esc(name)}</strong>?
       </p>
       <p style="color: var(--text-dim); font-size: 13px;">Their wallet pass will be voided and they will no longer be able to earn or redeem points.</p>
       <div class="modal-actions">
@@ -337,7 +346,8 @@ async function deleteMember(id) {
   }
 }
 
-function reactivateMember(id, name) {
+function reactivateMember(id) {
+  const { name } = findMember(id);
   const overlay = document.createElement("div");
   overlay.className = "modal-overlay";
   overlay.id = "modal-overlay";
@@ -345,7 +355,7 @@ function reactivateMember(id, name) {
     <div class="modal">
       <h3>Reactivate Member</h3>
       <p style="color: var(--text-dim); font-size: 14px; margin-bottom: 8px;">
-        Reactivate <strong style="color: var(--text);">${name}</strong>?
+        Reactivate <strong style="color: var(--text);">${esc(name)}</strong>?
       </p>
       <p style="color: var(--text-dim); font-size: 13px;">Their wallet pass will be restored. If they deleted the pass from their phone, they will need to re-download it by logging in with their email.</p>
       <div class="modal-actions">

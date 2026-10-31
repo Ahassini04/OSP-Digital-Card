@@ -4,7 +4,6 @@ import { Request, Response, NextFunction } from "express";
 import crypto from "crypto";
 import path from "path";
 import os from "os";
-import { getSupabase } from "../../models/database";
 
 export const VIEWS_DIR = path.join(process.cwd(), "src/views");
 
@@ -24,11 +23,7 @@ export function getLocalIp(): string {
   return "localhost";
 }
 
-export function hashPassword(password: string): string {
-  return crypto.createHash("sha256").update(password).digest("hex");
-}
-
-// Check a confirmation password (points edits, wallet design) against an env
+// Check a password (dashboard login, points edits, wallet design) against an env
 // var. Fails closed when the var is unset so a missing config never means "no
 // password". Hashing first gives timingSafeEqual equal-length inputs.
 export function checkActionPassword(provided: unknown, envVar: string): boolean {
@@ -37,24 +32,6 @@ export function checkActionPassword(provided: unknown, envVar: string): boolean 
   const a = crypto.createHash("sha256").update(provided).digest();
   const b = crypto.createHash("sha256").update(expected).digest();
   return crypto.timingSafeEqual(a, b);
-}
-
-export async function ensureAdmin(): Promise<void> {
-  const supabase = getSupabase();
-  const { data: admin } = await supabase
-    .from("admins")
-    .select("*")
-    .limit(1)
-    .maybeSingle();
-
-  if (!admin) {
-    const defaultUser = process.env.ADMIN_USERNAME || "admin";
-    const defaultPass = process.env.ADMIN_PASSWORD || "ospadmin";
-    await supabase.from("admins").insert({
-      username: defaultUser,
-      password_hash: hashPassword(defaultPass),
-    });
-  }
 }
 
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
