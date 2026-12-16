@@ -1,22 +1,23 @@
 # OSP Digital Stamp
 
-A digital loyalty card for the OSP Coffee Cart, delivered via Apple Wallet. Customers earn points with every purchase and redeem them for free drinks and treats.
+A digital loyalty card for the Orphan Sponsorship Program (OSP) at the University of Toronto Muslim Students' Association, used at its coffee cart, bake sales and events. Members sign up on their phone, get a card in Apple Wallet or Google Wallet, and earn points on every purchase that they redeem for free drinks and treats. It is in production and currently being piloted with MSA members.
 
-## How It Works
+**Stack:** TypeScript, Node.js, Express 5, Supabase (Postgres + Storage), Apple Wallet (PassKit), APNs over HTTP/2, Google Wallet API, Railway.
 
-1. Customer visits `/join` and enters their name and email
-2. Server generates a signed Apple Wallet pass (.pkpass) with a QR code
-3. Customer adds the pass to their iPhone Wallet
-4. Barista scans the QR code via the admin dashboard and adds points
-5. Points accumulate and can be redeemed for rewards
+## How it works
 
-## Features
+1. A customer opens `/join` and enters their name and email.
+2. The server signs an Apple Wallet pass (`.pkpass`) with a QR code, or sends Android users to Google's "Add to Google Wallet" page.
+3. At the cart, a volunteer scans the QR code from the admin dashboard and adds or redeems points.
+4. The server pushes the change to the phone, and the card in Wallet updates within seconds.
 
-- **Apple Wallet integration** — passes auto-update via push notifications when points change
-- **Admin dashboard** — scan QR codes, manage members, add/redeem points
-- **Self-service join page** — customers register and get their pass instantly
-- **Voiding support** — deactivated members see a "Deactivated" status on their pass
-- **Re-join flow** — voided members can re-register to get a fresh card
+## Highlights
+
+- **Apple Wallet web service.** Implements Apple's 5-endpoint pass web service protocol (device registration, unregistration, serial lookup, latest pass, client logs) so phones register for and fetch card updates.
+- **Live updates.** Point changes trigger an APNs push over HTTP/2 to every device holding that card; Google cards are patched through the Google Wallet API.
+- **Admin dashboard.** QR scanning, member search and history, add/redeem/set points, deactivate and reactivate cards, usage stats, and a wallet design editor with live test passes.
+- **Security.** Session cookies expire after 12 hours, password checks use constant-time comparison, failed logins are rate limited per client IP, and balance edits and design changes need their own passwords.
+- **Free-tier friendly.** Uploaded card images live in a private Supabase Storage bucket and are restored on boot, because Railway's disk is wiped on every deploy.
 
 ## Setup
 
@@ -69,7 +70,7 @@ POINTS_CHANGE_PASSWORD=your_points_edit_password
 DESIGN_CHANGE_PASSWORD=your_wallet_design_password
 ```
 
-Optional — Google Wallet (Android) cards. Leave these unset to keep Android off; the join page then tells Android users cards aren't available yet:
+Optional: Google Wallet (Android) cards. Leave these unset to keep Android off; the join page then tells Android users cards aren't available yet:
 
 ```
 GOOGLE_WALLET_ISSUER_ID=your_issuer_id
@@ -129,9 +130,13 @@ npm start
 | GET | `/admin/api/members/:id` | Get member detail + point history |
 | PUT | `/admin/api/members/:id` | Edit member info |
 | DELETE | `/admin/api/members/:id` | Void (deactivate) a member |
+| POST | `/admin/api/members/:id/reactivate` | Reactivate a voided member |
 | POST | `/admin/api/scan` | Scan a QR code to look up a member |
 | POST | `/admin/api/members/:id/add-points` | Add points to a member |
 | POST | `/admin/api/members/:id/redeem-points` | Redeem points for a member |
+| POST | `/admin/api/members/:id/set-points` | Set a balance directly (needs `POINTS_CHANGE_PASSWORD`) |
+| GET | `/admin/api/stats` | Dashboard stats |
+| GET/POST | `/admin/api/wallet-design` | Read or save the card design (saving needs `DESIGN_CHANGE_PASSWORD`) |
 
 ### Apple Wallet Web Service
 
@@ -143,33 +148,34 @@ npm start
 | GET | `/v1/passes/:passTypeId/:serial` | Get latest pass |
 | POST | `/v1/log` | Apple Wallet client error logs |
 
-## Project Structure
+## Project structure
 
 ```
-├── src/
-│   ├── server.ts              # Express app entry point
-│   ├── types.ts               # Shared TypeScript types
-│   ├── routes/
-│   │   ├── admin.ts           # Admin dashboard & member management
-│   │   ├── stamps.ts          # Points add/redeem & pass download
-│   │   ├── join.ts            # Public self-service join flow
-│   │   └── wallet.ts          # Apple Wallet web service protocol
-│   ├── services/
-│   │   ├── passService.ts     # Apple Wallet pass generation & points logic
-│   │   └── apnsService.ts     # APNs push notifications for pass updates
-│   ├── utils/
-│   │   └── certs.ts           # Certificate loader (env var or file fallback)
-│   ├── models/
-│   │   └── database.ts        # Supabase client
-│   └── views/
-│       ├── dashboard.html     # Admin dashboard UI
-│       ├── login.html         # Admin login page
-│       └── join.html          # Public join page
-├── assets/
-│   └── pass/                  # Pass images (icon, logo, thumbnail)
-├── certs/                     # Apple certificates (gitignored)
-├── public/                    # Static web files (CSS, JS)
-└── tsconfig.json
+src/
+  server.ts                  Express app entry point
+  types.ts                   Shared TypeScript types
+  routes/
+    join.ts                  Public self-service join flow
+    wallet.ts                Apple Wallet web service protocol
+    admin/
+      auth.ts                Login, logout, failed-login limits
+      members.ts             Members, scanning, points
+      stats.ts               Dashboard stats
+      wallet-design.ts       Card design editor and test passes
+      _shared.ts             Auth middleware and password checks
+  services/
+    passService.ts           Pass generation and points logic
+    apnsService.ts           APNs pushes for pass updates
+    googleWalletService.ts   Google Wallet cards
+    emailService.ts          Card re-download emails
+    imageStore.ts            Card images in Supabase Storage
+  models/database.ts         Supabase client
+  utils/certs.ts             Certificate loader (env var or file)
+  views/                     Dashboard, login and join pages
+assets/pass/                 Default pass images
+public/                      Dashboard CSS and JS
+scripts/send-card-email.gs   Google Apps Script mail relay
+supabase-schema.sql          Database schema
 ```
 
 ## Google Wallet (Android)
